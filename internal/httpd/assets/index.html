@@ -121,6 +121,36 @@
     border-radius: 6px;
   }
   form.tool input[type="file"] { font: inherit; font-size: .8rem; color: var(--muted); max-width: 16rem; }
+  label.filepick { display: inline-flex; align-items: center; gap: .5rem; min-width: 0; cursor: pointer; }
+  label.filepick input[type="file"] {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    border: 0;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+  label.filepick .filepick-btn {
+    font-size: .8rem;
+    color: var(--accent);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: .15rem .6rem;
+    white-space: nowrap;
+  }
+  label.filepick:hover .filepick-btn { border-color: var(--accent); }
+  label.filepick:focus-within .filepick-btn { border-color: var(--accent); outline: 2px solid var(--accent); outline-offset: 1px; }
+  label.filepick .filepick-name {
+    font-size: .8rem;
+    color: var(--muted);
+    max-width: 14rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
   form.tool button {
     font: inherit;
     font-size: .8rem;
@@ -151,7 +181,11 @@
   <div class="tools">
     {{- if .AllowUpload}}
     <form class="tool upload" method="post" enctype="multipart/form-data" action="{{.PostHref}}" data-max-upload="{{.MaxUploadBytes}}">
-      <input type="file" name="files" multiple required>
+      <label class="filepick">
+        <input type="file" name="files" multiple required>
+        <span class="filepick-btn">choose files</span>
+        <span class="filepick-name">no file selected</span>
+      </label>
       <button type="submit">upload</button>
     </form>
     <div class="upload-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" hidden>
@@ -239,6 +273,23 @@
     while (n >= 1024 && i < units.length - 1) { n /= 1024; i++; }
     return (i === 0 ? String(Math.round(n)) : n.toFixed(n >= 10 ? 0 : 1)) + ' ' + units[i];
   }
+
+  document.querySelectorAll('label.filepick input[type="file"]').forEach(function (input) {
+    var name = input.closest('label.filepick').querySelector('.filepick-name');
+    input.addEventListener('change', function () {
+      var files = input.files;
+      if (files.length === 0) {
+        name.textContent = 'no file selected';
+        name.removeAttribute('title');
+      } else if (files.length === 1) {
+        name.textContent = files[0].name;
+        name.title = files[0].name;
+      } else {
+        name.textContent = files.length + ' files selected';
+        name.title = Array.prototype.map.call(files, function (f) { return f.name; }).join('\n');
+      }
+    });
+  });
 
   // XHR rather than fetch: only xhr.upload reports transfer progress.
   function sendUpload(action, formData, fallbackTotal, showProgress) {
