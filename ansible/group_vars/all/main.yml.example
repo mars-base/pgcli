@@ -598,7 +598,7 @@ pgcli_addons: []
 #
 # pgcli_daemons:
 #   - name: alertmanager-webhook
-#     host: debian12-04
+#     host: node4
 #     state: started
 #     autostart: true
 #     dir: "{{ pgcli_deploy_home }}/alertmanager-webhook"

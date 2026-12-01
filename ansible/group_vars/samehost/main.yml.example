@@ -6,13 +6,13 @@ pgcli_config_overrides:
 
 pgcli_instances:
   - name: pg01
-    host: debian12-01
+    host: node1
     state: started
     autostart: true
 
   # Same-host read-only replica of pg01.
   - name: pg01_ro1
-    host: debian12-01
+    host: node1
     replica_of: pg01
     state: started
     autostart: true

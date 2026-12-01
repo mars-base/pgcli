@@ -57,7 +57,7 @@ pgcli_namespaces:
 
 pgcli_instances:
   - name: pg_single
-    host: debian12-01
+    host: node1
     state: started
     autostart: true
     # Overrides pgcli_instance_defaults.extensions; the default list is

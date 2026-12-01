@@ -39,23 +39,23 @@ pgcli_backup_s3_secret_key: "<secret-key>"
 
 pgcli_instances:
   - name: pg01
-    host: debian12-01
+    host: node1
     namespace: dev
     state: started
     autostart: true
 
   # Cross-host read-only replica of pg01.
   - name: pg01_ro1
-    host: debian12-02
+    host: node2
     replica_of: pg01
-    replica_of_host: debian12-01
+    replica_of_host: node1
     namespace: dev
     state: started
     autostart: true
 
   # Independent primary whose backups go to the standalone S3 store.
   - name: pg02
-    host: debian12-02
+    host: node2
     namespace: dev
     backup_target: s3
     state: started
