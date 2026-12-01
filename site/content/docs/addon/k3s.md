@@ -196,7 +196,7 @@ The file is mounted read-only at `/run/k3s-registries.yaml` and passed as `--pri
 pg addon install k3s ... --registry-mirror docker.io=https://new-mirror.example.com --force
 ```
 
-Mirrors affect **Pod images only** — the K3s node image itself is pulled by Podman (configure that separately with `pg mirror`, or preload the tarball with Ansible's offline images). A truly air-gapped cluster additionally needs the K3s **airgap-images tarball** (pause, coredns, traefik, metrics-server, local-path-provisioner, ...) placed where containerd can import it.
+Mirrors affect **Pod images only** — the K3s node image itself is pulled by Podman (configure that separately with `pg mirror`, or preload the tarball with Ansible's offline images). An air-gapped cluster also needs the K3s **system images** (pause, coredns, traefik, metrics-server, local-path-provisioner, ...). On the Ansible side they are listed in `pgcli_images` as `airgap: true` entries: with `pgcli_http_url` set, the play copies the tarballs into the entry's `airgap_dir` (the K3s group defaults to `<data-dir>/agent/images/`) before the node is created, and containerd imports them at node start; a changed tarball set makes the entry pass `--force` so the node container is recreated and the import happens. Hand-rolled deployments can export them with `scripts/export-images.sh` and drop the tarballs into the same directory.
 
 ## kubectl and kubeconfig
 

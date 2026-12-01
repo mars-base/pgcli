@@ -177,7 +177,10 @@ registry。此时有两项要求：
 带 `auto_load: true` 的镜像由消费者按需加载：首次创建对应类型的 add-on 时，
 或对核心条目 `pgcli-pg` / `pgcli-patroni` / `pgcli-backup` 而言，在首次
 `pg create`、`ha create` / `pg backup setup` 之前。去掉条目上的 `auto_load`
-则改为安装阶段加载。因此可以只导出实际用到的镜像，但清单中保留的每条都必须
+则改为安装阶段加载。标 `airgap: true` 的条目（K3s 系统镜像）不进入 Podman：
+设置 `pgcli_http_url` 时，`pg_addon` 在创建节点前把 tar 下载到节点的
+`airgap_dir`（K3s 为 `<data-dir>/agent/images/`），containerd 启动时自动导入。
+因此可以只导出实际用到的镜像，但清单中保留的每条都必须
 真实存在于服务器上。清单裁剪与懒加载规则见 [离线与隔离环境安装](./offline/)。
 
 如果同时设置了 `pgcli_proxy_url`，服务器主机名会自动加入 `NO_PROXY`，局域网

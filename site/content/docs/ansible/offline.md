@@ -146,6 +146,10 @@ How the list is consumed:
   `pgcli-patroni` carries `ha` (the HA play loads it before `ha create`), and
   `pgcli-backup` carries `backup` (both roles load it before
   `pg backup setup`, when an S3 repository is configured).
+- **`airgap: true`** entries are not podman images. With `pgcli_http_url`
+  set, `pg_addon` copies their tarballs into the add-on entry's `airgap_dir`
+  for the runtime to import itself (K3s containerd scans
+  `<data-dir>/agent/images` at node start); they are never podman-loaded.
 - A host that never runs a feature never transfers its image. Remove
   `auto_load` from an entry to load it at install time again.
 - Setting `pgcli_http_url` makes `scripts/install.sh` run with
@@ -167,13 +171,18 @@ install time or on demand. The lazy core entries (`pgcli-pg`,
 `pgcli-patroni`, `pgcli-backup`) cost nothing until their feature runs, so
 keeping them is safe.
 
-The `k3s` entry only carries the node image. K3s separately pulls the
-system/Pod images it bundles (pause, coredns, traefik, metrics-server,
-local-path-provisioner, ...) from the node's containerd configuration. A truly
-air-gapped cluster therefore also needs the K3s **airgap-images tarball**
-(`k3s-airgap-images-<arch>.tar.zst`) placed in
-`/var/lib/rancher/k3s/agent/images/` — inside the node's `--data-dir` — on
-every member, or a containerd registry mirror that can reach them.
+The `k3s` entries come in two kinds. The node image
+`docker.io/rancher/k3s` is podman-loaded by `pg_addon` like any other add-on;
+the system/Pod images K3s bundles (pause, coredns, traefik, metrics-server,
+local-path-provisioner, ...), versioned from the node release's
+`k3s-images.txt`, carry `airgap: true` and never enter Podman. With
+`pgcli_http_url` set, the play copies those tarballs into the entry's
+`airgap_dir` (the K3s group defaults to `<data-dir>/agent/images/`) before
+the node is created; containerd imports them at node start, and a changed
+tarball set makes the entry pass `--force` so the node container is recreated
+(host data is kept) and the import happens. Without an image server,
+containerd pulls them from registries as usual, or use a containerd registry
+mirror that can reach them.
 
 Transferred tarballs are cached on the target host. The cache is kept across
 runs — only missing images are transferred again — and is safe to delete:

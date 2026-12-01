@@ -239,9 +239,13 @@ pg addon install k3s ... --registry-mirror docker.io=https://new-mirror.example.
 ```
 
 mirror 只影响 **Pod 镜像**——K3s 节点镜像本身由 Podman 拉取（用 `pg mirror` 单独配置，
-或用 Ansible 的离线镜像预载 tarball）。真正 air-gap 的集群还需要 K3s 的
-**airgap-images tarball**（pause、coredns、traefik、metrics-server、
-local-path-provisioner 等），放到 containerd 能导入的位置。
+或用 Ansible 的离线镜像预载 tarball）。air-gap 集群还需要 K3s 自带的**系统镜像**
+（pause、coredns、traefik、metrics-server、local-path-provisioner 等）。Ansible
+侧它们已作为 `airgap: true` 条目列入 `pgcli_images`：设置 `pgcli_http_url` 后，
+play 在创建节点前把 tar 下载到条目的 `airgap_dir`（K3s 组默认
+`<data-dir>/agent/images/`），节点 containerd 启动时自动导入；tar 变化时条目自动带
+`--force` 重建节点容器以完成导入。手工部署时用 `scripts/export-images.sh` 导出，
+把 tar 放进同一目录即可。
 
 ## kubectl 与 kubeconfig
 

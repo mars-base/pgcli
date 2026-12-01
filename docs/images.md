@@ -74,7 +74,10 @@ K3s 节点由 containerd 直接导入的系统镜像，版本取自 K3s `v1.37.2
 发布包里的官方 `k3s-images.txt`，随节点镜像版本一起升级。它们**不经过
 Podman 加载**：离线部署时把导出的 tar 放到 K3s 节点的
 `<data-dir>/agent/images/`（容器内 `/var/lib/rancher/k3s/agent/images/`），
-节点启动时自动导入（写入后需重启 K3s 容器生效）。pgcli 没有对应配置常量。
+节点启动时自动导入（写入后需重启 K3s 容器生效）。Ansible 侧这 8 个镜像已列入
+`pgcli_images` 并标 `airgap: true`：设置 `pgcli_http_url` 后，`pg_addon` 在创建
+节点前自动下载到条目的 `airgap_dir`（K3s 组默认 `<data-dir>/agent/images`），
+tar 变化时自动 `--force` 重建节点容器以完成导入。pgcli 没有对应配置常量。
 
 | 镜像 | Tag | 用途 | 配置常量 |
 |------|-----|------|----------|
@@ -572,7 +575,9 @@ done
 ---
 
 **最后更新**：2026-12-01（补录 K3s v1.37.2+k3s1 的 8 个系统镜像并同步
-Makefile IMAGES；`scripts/export-images.sh` 默认自动下载 add-on 运行时资产
+Makefile IMAGES；Ansible `pgcli_images` 以 `airgap: true` 收录这些系统镜像，
+离线部署时 `pg_addon` 自动下载到节点的 `<data-dir>/agent/images`；
+`scripts/export-images.sh` 默认自动下载 add-on 运行时资产
 （juicefs/zerofs/duckdb/Litestream 与 DocumentDB DEB，已存在则跳过）；
 2026-11-27 新增 k3s 节点镜像并同步 Makefile IMAGES、Ansible
 `pgcli_images` 与 `scripts/export-images.sh` 清单来源；2026-11-26 新增 valkey

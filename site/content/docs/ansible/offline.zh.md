@@ -107,13 +107,21 @@ pgcli_images:
 - **不带 `auto_load` 的条目**在安装阶段加载，加载前预检已确认其 archive 存在。
 - **`auto_load: true` + `addons: [...]`** 在安装阶段跳过，由使用方在首次使用前从服务器加载。`addons` 声明消费者：插件类型（如 `pgbouncer`，类型名中的 `-` 写成 `_`）由 `pg_addon` 角色在首次创建该类型 add-on 时加载，`pg_ha_haproxy` 对 `haproxy` 用同一机制。默认核心镜像复用该字段、以部署功能充当消费者：`pgcli-pg` 标 `instance`（`pg_instance` 角色在首次 `pg create` 前加载），`pgcli-patroni` 标 `ha`（HA play 在 `ha create` 前加载），`pgcli-backup` 标 `backup`（两个角色在配置了 S3 仓库、首次 `pg backup setup` 前加载）。
 - 从不运行某个功能的主机就不会传输对应镜像。去掉条目上的 `auto_load` 即恢复安装阶段加载。
+- **`airgap: true`** 条目不是 Podman 镜像：设置 `pgcli_http_url` 时，`pg_addon` 把对应 tar 下载到 add-on 条目声明的 `airgap_dir`，由运行时自行导入（K3s containerd 在节点启动时扫描 `<data-dir>/agent/images`），不会 `podman load`。
 - 设置 `pgcli_http_url` 后，`scripts/install.sh` 会带 `--skip-pull` 运行，不会从任何 registry 拉取镜像。
 - 改动任何东西之前，安装 play 会校验清单（`auto_load` 条目必须在 `addons` 里至少列出一个消费者），并向服务器根目录和清单中的每个 archive 发送 `HEAD` 请求（包括之后才按需加载的条目）；任一不可达就带着具体文件名中止。tar 包本身在首次需要时才传输。
 - 预加载只覆盖 Ansible play 用到的镜像。play 之外的手动命令（临时 `pg backup ...`、`pgcli_daemons` 条目）不会触发加载；这类主机请先手动加载镜像，或去掉该条目的 `auto_load`。
 
 按场景裁剪清单：删掉的条目不会被检查也不会被传输；保留的条目必须真实存在于镜像服务器上——无论安装阶段加载还是按需加载，预检 `HEAD` 都会验证。懒加载的核心条目（`pgcli-pg`、`pgcli-patroni`、`pgcli-backup`）在对应功能运行前不产生传输，保留它们没有额外代价。
 
-`k3s` 条目只包含节点镜像。K3s 还会根据节点的 containerd 配置单独拉取它自带的系统/Pod 镜像（pause、coredns、traefik、metrics-server、local-path-provisioner 等）。因此真正隔离的集群还需要把 K3s 的 **airgap-images tarball**（`k3s-airgap-images-<arch>.tar.zst`）放到每个成员的 `/var/lib/rancher/k3s/agent/images/`（位于节点的 `--data-dir` 下），或者提供一个能访问这些镜像的 containerd registry mirror。
+`k3s` 相关条目分两类。节点镜像 `docker.io/rancher/k3s` 与其他 add-on 一样由
+`pg_addon` 在创建节点前 `podman load`；K3s 自带的系统/Pod 镜像（pause、coredns、
+traefik、metrics-server、local-path-provisioner 等，版本取自节点 release 的
+`k3s-images.txt`）标为 `airgap: true`，不进入 Podman。设置 `pgcli_http_url` 时，
+play 在创建节点前把这些 tar 下载到条目的 `airgap_dir`（K3s 组默认
+`<data-dir>/agent/images/`），节点 containerd 启动时自动导入；tar 集合变化时条目
+自动带 `--force` 重建节点容器（保留数据）以完成导入。不设置镜像服务器时 containerd
+照常从 registry 拉取，或提供一个能访问这些镜像的 containerd registry mirror。
 
 下载过的 tar 包会缓存在目标主机上，缓存跨多次运行保留（只重新传输缺失的镜像），可以随时删除：
 

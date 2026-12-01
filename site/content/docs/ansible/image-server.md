@@ -198,7 +198,11 @@ Images marked `auto_load: true` are fetched on demand by their consumer: the
 first time an add-on of the matching type is created, or — for the core
 `pgcli-pg` / `pgcli-patroni` / `pgcli-backup` entries — before the first
 `pg create`, `ha create` / `pg backup setup`. Remove `auto_load` from an entry
-to load it at install time instead. You can therefore export only the images
+to load it at install time instead. Entries marked `airgap: true` (the K3s
+system images) never enter Podman: with `pgcli_http_url` set, `pg_addon`
+copies their tarballs into the node's `airgap_dir` (K3s:
+`<data-dir>/agent/images/`) before creating the node, and containerd imports
+them at start. You can therefore export only the images
 you actually use, as long as every entry left in the manifest exists on the
 server. Manifest trimming and lazy loading are covered in
 [Offline and air-gapped installs](./offline/).

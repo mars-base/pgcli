@@ -11,6 +11,7 @@
       - addon.params is not defined or (addon.params is sequence and addon.params is not string and addon.params is not mapping)
       - addon.args is not defined or (addon.args is sequence and addon.args is not string and addon.args is not mapping)
       - addon.conf is not defined or addon.conf is string
+      - addon.airgap_dir is not defined or addon.airgap_dir is string
       - addon.rule_files is not defined or addon.rule_files is mapping
       - addon.autoreload is not defined or addon.autoreload is boolean
       - not (addon.autoreload | default(false) | bool)
@@ -23,7 +24,8 @@
       Each pgcli_addons entry needs type plus either name (top-level),
       instance (instance-scoped), or pg_name (remote PgBouncer/PostgREST),
       and state present|absent. params and args must be lists, conf must be a
-      string, rule_files must be a mapping of filenames to contents,
+      string, airgap_dir must be a string, rule_files must be a mapping of
+      filenames to contents,
       autoreload is a boolean supported by top-level safeline entries only,
       and sites is a list supported by top-level safeline entries only.
 
@@ -50,13 +52,15 @@
 
 # Entries marked auto_load: true in pgcli_images declare the add-on types that
 # need them; pull exactly this add-on's images from the offline server before
-# `pg addon install` runs.
+# `pg addon install` runs. airgap entries are excluded: they are tarballs the
+# add-on runtime imports itself, not podman images.
 - name: Resolve the add-on images
   ansible.builtin.set_fact:
     _addon_images: >-
       {{ pgcli_images | selectattr('auto_load', 'defined') | selectattr('auto_load')
          | selectattr('addons', 'defined')
-         | selectattr('addons', 'contains', _addon_key) | list }}
+         | selectattr('addons', 'contains', _addon_key)
+         | rejectattr('airgap', 'defined') | list }}
 
 - name: Load the add-on images from the offline server
   ansible.builtin.include_role:
@@ -69,6 +73,67 @@
     - pgcli_http_url | length > 0
     - pgcli_load_images | default(true) | bool
     - _addon_images | length > 0
+
+# Entries marked airgap: true are tarballs the add-on runtime imports itself.
+# K3s containerd scans <data-dir>/agent/images at node start, so offline mode
+# copies them into the directory the add-on entry names as airgap_dir.
+- name: Resolve the add-on airgap archives
+  ansible.builtin.set_fact:
+    _addon_airgap_images: >-
+      {{ pgcli_images | selectattr('auto_load', 'defined') | selectattr('auto_load')
+         | selectattr('addons', 'defined')
+         | selectattr('addons', 'contains', _addon_key)
+         | selectattr('airgap', 'defined') | selectattr('airgap') | list }}
+
+- name: Require a destination for the airgap archives
+  ansible.builtin.assert:
+    that:
+      - addon.airgap_dir is defined
+      - addon.airgap_dir is string and addon.airgap_dir | length > 0
+    fail_msg: >-
+      pgcli_images marks {{ _addon_airgap_images | length }} archive(s) for
+      {{ _addon_key }} as airgap but the entry has no airgap_dir; set it to
+      the host directory whose runtime imports the tarballs (K3s scans
+      <data-dir>/agent/images).
+  when:
+    - _addon_state == 'present'
+    - pgcli_http_url | length > 0
+    - pgcli_load_images | default(true) | bool
+    - _addon_airgap_images | length > 0
+
+- name: Ensure the airgap archive directory exists
+  ansible.builtin.file:
+    path: "{{ addon.airgap_dir }}"
+    state: directory
+    mode: "0755"
+  when:
+    - _addon_state == 'present'
+    - pgcli_http_url | length > 0
+    - pgcli_load_images | default(true) | bool
+    - _addon_airgap_images | length > 0
+
+- name: Download the airgap archives
+  ansible.builtin.get_url:
+    url: "{{ pgcli_http_url | regex_replace('/+$', '') }}/{{ item.archive }}"
+    dest: "{{ addon.airgap_dir }}/{{ item.archive }}"
+    mode: "0644"
+    force: "{{ pgcli_images_force_load | bool }}"
+    timeout: 60
+  loop: "{{ _addon_airgap_images }}"
+  loop_control:
+    label: "{{ item.archive }}"
+  register: _addon_airgap_download
+  when:
+    - _addon_state == 'present'
+    - pgcli_http_url | length > 0
+    - pgcli_load_images | default(true) | bool
+    - _addon_airgap_images | length > 0
+
+# A running node imported the previous set at start; recreate the container
+# (--force keeps the host data) so containerd imports the new files.
+- name: Record whether the airgap archives changed
+  ansible.builtin.set_fact:
+    _addon_airgap_changed: "{{ _addon_airgap_download.changed | default(false) | bool }}"
 
 # --monitor-password carries a plaintext secret in the params list. Detect it
 # up front so the tasks that resolve/render/run the argv can suppress their
@@ -362,7 +427,7 @@
       {{ [pgcli_install_path, '-c', pgcli_config_path, 'addon', 'install', addon.type]
          + _addon_selector
          + _addon_dsn_args
-         + (['--force'] if _addon_force | bool else [])
+         + (['--force'] if (_addon_force | bool or _addon_airgap_changed | default(false) | bool) else [])
          + (_addon_params | map('string') | list)
          + _addon_rule_args
          + (['--conf-file', _addon_conf_path] if _addon_conf_content | length > 0 else [])
@@ -377,6 +442,7 @@
   when:
     - _addon_state == 'present'
     - (not (_addon_installed | bool)) or (_addon_force | bool)
+      or (_addon_airgap_changed | default(false) | bool)
 
 - name: Refresh the pgcli config after installing
   ansible.builtin.command:
