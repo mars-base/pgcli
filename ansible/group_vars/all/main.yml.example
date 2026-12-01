@@ -499,7 +499,7 @@ pgcli_config: "{{ pgcli_config_defaults | combine(pgcli_config_overrides) }}"
 #                  clean_data: true; clean_data alone does nothing.
 pgcli_instance_defaults:
   state: started
-  autostart: false
+  autostart: true
   backup_target: local
   password_length: 16
   extensions:
