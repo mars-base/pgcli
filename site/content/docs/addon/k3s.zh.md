@@ -374,13 +374,13 @@ pg k3s kubectl --name k3s -- top pods -n kube-system
 
 ## Traefik（Ingress）
 
-完整示例在仓库里：`misc/k3s/hi-server-deployment.yaml`（Deployment）与
-`misc/k3s/hi-server-ingress.yaml`（Service 与 Ingress），都部署在 `default`
+完整示例在 Ansible 工程里：`ansible/misc/k3s/hi-server-deployment.yaml`（Deployment）与
+`ansible/misc/k3s/hi-server-ingress.yaml`（Service 与 Ingress），都部署在 `default`
 namespace。
 
 ```bash
-pg k3s kubectl --name k3s -- apply -f - < misc/k3s/hi-server-deployment.yaml
-pg k3s kubectl --name k3s -- apply -f - < misc/k3s/hi-server-ingress.yaml
+pg k3s kubectl --name k3s -- apply -f - < ansible/misc/k3s/hi-server-deployment.yaml
+pg k3s kubectl --name k3s -- apply -f - < ansible/misc/k3s/hi-server-ingress.yaml
 curl http://<任一节点 IP>/hi/world
 ```
 
@@ -502,8 +502,8 @@ spec:
 
 域名需解析到任一节点 IP。**如果用自己的域名，上线前先在 DNS 里添加 A 记录，把域名
 指向集群的 agent 节点**（每个 agent 一条 A 记录；ServiceLB 在每台节点上发布
-Traefik，多条记录可做轮询与冗余）。该变体同样放在仓库的
-`misc/k3s/hi-server-ingress-tls.yaml`；它是独立对象，与普通 Ingress 共存——
+Traefik，多条记录可做轮询与冗余）。该变体同样放在 Ansible 工程的
+`ansible/misc/k3s/hi-server-ingress-tls.yaml`；它是独立对象，与普通 Ingress 共存——
 `hi.example.com` 由更长的 Host+Path 规则优先匹配，其他主机名仍走普通规则。
 HTTP 默认不跳转 HTTPS，需要跳转时加重定向 Middleware
 并在 Ingress 上加注解：
@@ -539,7 +539,7 @@ curl -k --resolve hi.example.com:443:10.0.0.11 https://hi.example.com/hi/world
 
 dashboard 在内置控制器里已启用，但 K3s 没有开 `--api.insecure`：`traefik` 入口
 （:8080）上没有 dashboard 路由，直接 port-forward 会 404。先把 `api@internal`
-挂到该入口（仓库里的 `misc/k3s/traefik-dashboard.yaml`；它不经 ServiceLB 发布，
+挂到该入口（Ansible 工程里的 `ansible/misc/k3s/traefik-dashboard.yaml`；它不经 ServiceLB 发布，
 API 只留在集群内部）：
 
 ```yaml
@@ -559,7 +559,7 @@ spec:
 ```
 
 ```bash
-pg k3s kubectl --name k3s -- apply -f - < misc/k3s/traefik-dashboard.yaml
+pg k3s kubectl --name k3s -- apply -f - < ansible/misc/k3s/traefik-dashboard.yaml
 
 # 在节点上：经节点容器转发
 pg k3s kubectl --name k3s -- -n kube-system port-forward deploy/traefik 8080:8080

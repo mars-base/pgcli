@@ -315,14 +315,14 @@ metrics stack is in use — `kubectl top` stops working afterwards.
 
 ## Traefik ingress
 
-The complete manifests are in the repository:
-`misc/k3s/hi-server-deployment.yaml` (the Deployment) and
-`misc/k3s/hi-server-ingress.yaml` (the Service and Ingress), both in the
+The complete manifests are in the Ansible project:
+`ansible/misc/k3s/hi-server-deployment.yaml` (the Deployment) and
+`ansible/misc/k3s/hi-server-ingress.yaml` (the Service and Ingress), both in the
 `default` namespace.
 
 ```bash
-pg k3s kubectl --name k3s -- apply -f - < misc/k3s/hi-server-deployment.yaml
-pg k3s kubectl --name k3s -- apply -f - < misc/k3s/hi-server-ingress.yaml
+pg k3s kubectl --name k3s -- apply -f - < ansible/misc/k3s/hi-server-deployment.yaml
+pg k3s kubectl --name k3s -- apply -f - < ansible/misc/k3s/hi-server-ingress.yaml
 curl http://<any-node-ip>/hi/world
 ```
 
@@ -450,7 +450,7 @@ The domain must resolve to a node IP. If you are using your own domain, add A
 records pointing it at the cluster's agent nodes **before going live** (one A
 record per agent; ServiceLB publishes Traefik on every node, so multiple
 records give round-robin and redundancy). This variant is also in the
-repository as `misc/k3s/hi-server-ingress-tls.yaml`; as a separate object it
+Ansible project as `ansible/misc/k3s/hi-server-ingress-tls.yaml`; as a separate object it
 coexists with the plain Ingress, and Traefik prefers the longer Host+Path rule
 for `hi.example.com` while other hostnames keep matching the plain rule. HTTP
 is not redirected to HTTPS by
@@ -491,7 +491,8 @@ curl -k --resolve hi.example.com:443:10.0.0.11 https://hi.example.com/hi/world
 The dashboard is enabled in the bundled controller, but K3s leaves
 `--api.insecure` off: there is no dashboard router on the `traefik` entrypoint
 (:8080), so a bare port-forward answers 404. Route `api@internal` onto that
-entrypoint first (`misc/k3s/traefik-dashboard.yaml` in the repo); it is not
+entrypoint first (`ansible/misc/k3s/traefik-dashboard.yaml` in the Ansible
+project); it is not
 published by ServiceLB, so the API stays cluster-internal:
 
 ```yaml
@@ -511,7 +512,7 @@ spec:
 ```
 
 ```bash
-pg k3s kubectl --name k3s -- apply -f - < misc/k3s/traefik-dashboard.yaml
+pg k3s kubectl --name k3s -- apply -f - < ansible/misc/k3s/traefik-dashboard.yaml
 
 # on a node: forward through its container
 pg k3s kubectl --name k3s -- -n kube-system port-forward deploy/traefik 8080:8080
