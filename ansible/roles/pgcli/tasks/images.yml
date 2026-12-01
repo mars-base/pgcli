@@ -1,11 +1,11 @@
 ---
 # Offline path: load the tarballs exported by `make container-images-export`
-# from pgcli_images_http_url instead of pulling from public registries.
+# from pgcli_http_url instead of pulling from public registries.
 # `_pgcli_images_to_load` lets the pg_addon role reuse this file for the
 # images of one add-on type; the install role loads the core subset instead.
 - name: Normalize the offline image base URL
   ansible.builtin.set_fact:
-    _pgcli_images_base_url: "{{ pgcli_images_http_url | regex_replace('/+$', '') }}"
+    _pgcli_images_base_url: "{{ pgcli_http_url | regex_replace('/+$', '') }}"
 
 - name: Require podman for offline images
   ansible.builtin.command:

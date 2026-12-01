@@ -1,6 +1,6 @@
 ---
 # `pgcli_image.archive` is a `podman save` tar (docker-archive format) served
-# as a static file by pgcli_images_http_url.
+# as a static file by pgcli_http_url.
 - name: Check whether {{ pgcli_image.image }} is already present
   ansible.builtin.command:
     argv: [podman, image, exists, "{{ pgcli_image.image }}"]

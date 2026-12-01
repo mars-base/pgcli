@@ -66,7 +66,7 @@
     _pgcli_images_to_load: "{{ _addon_images }}"
   when:
     - _addon_state == 'present'
-    - pgcli_images_http_url | length > 0
+    - pgcli_http_url | length > 0
     - pgcli_load_images | default(true) | bool
     - _addon_images | length > 0
 

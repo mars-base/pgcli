@@ -5,13 +5,13 @@ weight: 17
 ---
 
 隔离机房的安装只需要两件事：一份放在局域网上的镜像 tar 包目录，以及指向它的
-`pgcli_images_http_url`。仓库里的 `scripts/export-images.sh` 负责第一步：从
+`pgcli_http_url`。仓库里的 `scripts/export-images.sh` 负责第一步：从
 `docs/images.md` 或 Ansible 的 `pgcli_images` 变量读取清单，逐个拉取并导出为
 `docker-archive` tar 包，文件名与离线清单完全一致。`pg http` 负责第二步。
 
 ```text
 联网主机                                   隔离机房
-export-images.sh ──▶ /srv/offline-images ──HTTP──▶ pgcli_images_http_url
+export-images.sh ──▶ /srv/offline-images ──HTTP──▶ pgcli_http_url
   （podman pull/save）      （pg http）              （load 进 podman）
 ```
 
@@ -154,7 +154,7 @@ autostart。
   访问来源。`--tls` 只加密流量，不认证客户端；自签证书还需客户端信任。服务器
   离开本机时应把 `--auth` 与 `--tls` 一起启用。
 - 端口被占用时 `pg http` 会自动尝试后续端口（最多 100 次）。务必用
-  `pg http status` 核对实际端口，并让 `pgcli_images_http_url` 与之保持一致。
+  `pg http status` 核对实际端口，并让 `pgcli_http_url` 与之保持一致。
 - 文件必须直接位于被服务目录下：所有消费者请求的是 `<base>/<basename>`，不带
   任何路径前缀。
 
@@ -163,7 +163,7 @@ autostart。
 在 `group_vars/all/main.yml` 中指向服务器根目录：
 
 ```yaml
-pgcli_images_http_url: "http://192.0.2.10:18080"
+pgcli_http_url: "http://192.0.2.10:18080"
 ```
 
 设置后，`scripts/install.sh` 会带 `--skip-pull` 运行，安装阶段不再访问任何
@@ -196,7 +196,7 @@ cd ansible
 uv run ansible-playbook playbooks/apply.yaml
 ```
 
-检查第一台主机的安装输出：核心镜像应显示从 `pgcli_images_http_url` 加载，而不是
+检查第一台主机的安装输出：核心镜像应显示从 `pgcli_http_url` 加载，而不是
 从 registry 拉取。之后首次创建 add-on 时，再确认对应插件 tar 被按需下载。
 
 ## 更新镜像

@@ -13,12 +13,11 @@ server root is enough.
 
 | Variable | Artifact | Consumed by |
 |----------|----------|-------------|
-| `pgcli_images_http_url` | `podman save` tarballs produced by `make container-images-export` | `pgcli` role during install; `pg_addon` / `pg_ha_haproxy` lazily |
+| `pgcli_http_url` | `podman save` tarballs produced by `make container-images-export`, host binaries (juicefs, zerofs, duckdb, Litestream) and DocumentDB DEBs | `pgcli` role during install and for lazy add-on image loads; `pg` at runtime through `PGCLI_DOWNLOAD_MIRROR` |
 | `pgcli_install_binary_url` | `pg` binary — raw file or `pgcli_<version>_linux_amd64.tar.gz` | `pgcli` role |
 | `pgcli_podman_binary_url` | `podman-launcher` binary | `pgcli` role when `/usr/local/bin/podman` is missing |
-| `pgcli_download_mirror` | host binaries (juicefs, zerofs, duckdb, Litestream) and DocumentDB DEBs | `pg` at runtime through `PGCLI_DOWNLOAD_MIRROR` |
 
-All four are set in `group_vars/all/main.yml`; the committed template is
+All three are set in `group_vars/all/main.yml`; the committed template is
 `group_vars/all/main.yml.example`.
 
 ## Changing the variables
@@ -37,8 +36,7 @@ the online path for that artifact:
 ```yaml
 pgcli_install_binary_url: "http://192.0.2.10:18080/pg"
 pgcli_podman_binary_url: "http://192.0.2.10:18080/podman-launcher-linux_amd64"
-pgcli_download_mirror: "http://192.0.2.10:18080"
-pgcli_images_http_url: "http://192.0.2.10:18080"
+pgcli_http_url: "http://192.0.2.10:18080"
 ```
 
 Variable precedence is `host_vars/<host>.yml` >
@@ -150,7 +148,7 @@ How the list is consumed:
   `pg backup setup`, when an S3 repository is configured).
 - A host that never runs a feature never transfers its image. Remove
   `auto_load` from an entry to load it at install time again.
-- Setting `pgcli_images_http_url` makes `scripts/install.sh` run with
+- Setting `pgcli_http_url` makes `scripts/install.sh` run with
   `--skip-pull`; no image is pulled from a registry.
 - Before changing anything, the install play validates the manifest
   (`auto_load` entries must list at least one consumer in `addons`) and sends
@@ -208,7 +206,7 @@ before the first `podman` invocation succeeds.
 ## Runtime downloads: host binaries and DEBs
 
 Some add-ons download assets when they are created, after installation is
-already complete. `pgcli_download_mirror` redirects those downloads: the
+already complete. `pgcli_http_url` redirects those downloads: the
 playbooks export it as `PGCLI_DOWNLOAD_MIRROR` to every `pg` command, and
 pgcli rewrites any `http(s)` asset URL to `<mirror>/<basename>`. URLs already
 under the mirror and non-HTTP paths are left untouched.
@@ -232,7 +230,7 @@ Behavior and caveats:
 - The DocumentDB DEBs are copied into the derived extension image and
   installed there; the mirror covers exactly these two packages.
 - Other catalog extensions are built from the Pigsty DEB repository inside
-  `podman build`, which `pgcli_download_mirror` does not redirect. With
+  `podman build`, which `pgcli_http_url` does not redirect. With
   [`pgcli_proxy_url` set](./proxy/), the build's apt and curl use that proxy;
   on a fully
   air-gapped network, pre-build the derived `-ext` image on a connected host
@@ -325,7 +323,7 @@ cc26f8225af13233f901f86292d5a8373276654454c671316cd603d20378fdbf  ubuntu24.04-po
 ```
 
 The runtime assets cover every create-time download through
-`pgcli_download_mirror`, at the versions pgcli pins: juicefs 1.4.1
+`pgcli_http_url`, at the versions pgcli pins: juicefs 1.4.1
 (amd64/arm64), duckdb 1.5.6 and 2.0.0 (amd64 only), Litestream 0.5.17
 (x86_64/arm64), zerofs, and the DocumentDB DEBs. Other versions fail the
 pinned SHA-256 check, so update the pin in pgcli before mirroring a new

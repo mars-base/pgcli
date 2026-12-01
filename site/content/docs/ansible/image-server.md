@@ -5,7 +5,7 @@ weight: 17
 ---
 
 An air-gapped install needs two things: a directory of image tarballs reachable on
-the LAN, and `pgcli_images_http_url` pointing at it. The repository ships
+the LAN, and `pgcli_http_url` pointing at it. The repository ships
 `scripts/export-images.sh` for the first part: it reads the list from
 `docs/images.md` or from the Ansible `pgcli_images` variable, pulls each image,
 and saves it as a `docker-archive` tarball whose name matches the offline
@@ -13,7 +13,7 @@ manifest. `pg http` provides the second part.
 
 ```text
 connected host                              isolated network
-export-images.sh ──▶ /srv/offline-images ──HTTP──▶ pgcli_images_http_url
+export-images.sh ──▶ /srv/offline-images ──HTTP──▶ pgcli_http_url
   (podman pull/save)      (pg http)               (loaded into podman)
 ```
 
@@ -171,7 +171,7 @@ Caveats:
   not authenticate clients, and its self-signed certificate must be trusted by
   the clients. Combine `--auth` with `--tls` when the server leaves the host.
 - If the port is busy, `pg http` tries the next free one (up to 100 attempts).
-  Always check `pg http status` and keep `pgcli_images_http_url` consistent with
+  Always check `pg http status` and keep `pgcli_http_url` consistent with
   the port actually bound.
 - Files must sit directly in the served directory: consumers request
   `<base>/<basename>` with no path prefix.
@@ -181,7 +181,7 @@ Caveats:
 Point the cluster at the server root in `group_vars/all/main.yml`:
 
 ```yaml
-pgcli_images_http_url: "http://192.0.2.10:18080"
+pgcli_http_url: "http://192.0.2.10:18080"
 ```
 
 With it set, `scripts/install.sh` runs with `--skip-pull` and the install phase
@@ -220,7 +220,7 @@ uv run ansible-playbook playbooks/apply.yaml
 ```
 
 The first host should report loading the core images from
-`pgcli_images_http_url` rather than pulling from a registry. When an add-on is
+`pgcli_http_url` rather than pulling from a registry. When an add-on is
 created for the first time, confirm that its tarball is downloaded on demand.
 
 ## Updating images

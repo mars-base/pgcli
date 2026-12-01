@@ -10,12 +10,11 @@ weight: 15
 
 | 变量 | 产物 | 使用方 |
 |------|------|--------|
-| `pgcli_images_http_url` | `make container-images-export` 生成的 `podman save` tar 包 | 安装阶段的 `pgcli` 角色；`pg_addon` / `pg_ha_haproxy` 懒加载 |
+| `pgcli_http_url` | `make container-images-export` 生成的 `podman save` tar 包、主机二进制（juicefs、zerofs、duckdb、Litestream）与 DocumentDB DEB | 安装阶段与 add-on 懒加载的 `pgcli` 角色；`pg` 运行时，通过 `PGCLI_DOWNLOAD_MIRROR` |
 | `pgcli_install_binary_url` | `pg` 二进制——裸文件或 `pgcli_<version>_linux_amd64.tar.gz` | `pgcli` 角色 |
 | `pgcli_podman_binary_url` | `podman-launcher` 二进制 | 主机上不存在 `/usr/local/bin/podman` 时的 `pgcli` 角色 |
-| `pgcli_download_mirror` | 主机二进制（juicefs、zerofs、duckdb、Litestream）与 DocumentDB DEB | `pg` 运行时，通过 `PGCLI_DOWNLOAD_MIRROR` |
 
-四个变量都在 `group_vars/all/main.yml` 中设置；入库模板是 `group_vars/all/main.yml.example`。
+三个变量都在 `group_vars/all/main.yml` 中设置；入库模板是 `group_vars/all/main.yml.example`。
 
 ## 如何修改变量
 
@@ -26,13 +25,12 @@ cp group_vars/all/main.yml.example group_vars/all/main.yml
 $EDITOR group_vars/all/main.yml
 ```
 
-把四类来源都指向同一个服务器根目录；某个变量留空表示该类产物继续走在线路径：
+把各来源都指向同一个服务器根目录；某个变量留空表示该类产物继续走在线路径：
 
 ```yaml
 pgcli_install_binary_url: "http://192.0.2.10:18080/pg"
 pgcli_podman_binary_url: "http://192.0.2.10:18080/podman-launcher-linux_amd64"
-pgcli_download_mirror: "http://192.0.2.10:18080"
-pgcli_images_http_url: "http://192.0.2.10:18080"
+pgcli_http_url: "http://192.0.2.10:18080"
 ```
 
 变量优先级为 `host_vars/<host>.yml` > `group_vars/<group>/main.yml` > `group_vars/all/main.yml`。同一份 inventory 里既有在线主机又有离线主机时，只覆盖有差异的主机或分组，不要全部写进 `all`。`pgcli_images` 是**整体替换**而不是合并，因此某个场景分组定义了自己的列表时会覆盖 `all` 中的列表。
@@ -109,7 +107,7 @@ pgcli_images:
 - **不带 `auto_load` 的条目**在安装阶段加载，加载前预检已确认其 archive 存在。
 - **`auto_load: true` + `addons: [...]`** 在安装阶段跳过，由使用方在首次使用前从服务器加载。`addons` 声明消费者：插件类型（如 `pgbouncer`，类型名中的 `-` 写成 `_`）由 `pg_addon` 角色在首次创建该类型 add-on 时加载，`pg_ha_haproxy` 对 `haproxy` 用同一机制。默认核心镜像复用该字段、以部署功能充当消费者：`pgcli-pg` 标 `instance`（`pg_instance` 角色在首次 `pg create` 前加载），`pgcli-patroni` 标 `ha`（HA play 在 `ha create` 前加载），`pgcli-backup` 标 `backup`（两个角色在配置了 S3 仓库、首次 `pg backup setup` 前加载）。
 - 从不运行某个功能的主机就不会传输对应镜像。去掉条目上的 `auto_load` 即恢复安装阶段加载。
-- 设置 `pgcli_images_http_url` 后，`scripts/install.sh` 会带 `--skip-pull` 运行，不会从任何 registry 拉取镜像。
+- 设置 `pgcli_http_url` 后，`scripts/install.sh` 会带 `--skip-pull` 运行，不会从任何 registry 拉取镜像。
 - 改动任何东西之前，安装 play 会校验清单（`auto_load` 条目必须在 `addons` 里至少列出一个消费者），并向服务器根目录和清单中的每个 archive 发送 `HEAD` 请求（包括之后才按需加载的条目）；任一不可达就带着具体文件名中止。tar 包本身在首次需要时才传输。
 - 预加载只覆盖 Ansible play 用到的镜像。play 之外的手动命令（临时 `pg backup ...`、`pgcli_daemons` 条目）不会触发加载；这类主机请先手动加载镜像，或去掉该条目的 `auto_load`。
 
@@ -134,7 +132,7 @@ rootless podman 使用部署账号独立的镜像存储，root 已加载的镜�
 
 ## 运行时下载：主机二进制与 DEB 包
 
-部分 add-on 是在创建时才下载资源的，此时安装阶段早已结束。`pgcli_download_mirror` 用来重定向这些下载：playbook 会把它导出为 `PGCLI_DOWNLOAD_MIRROR` 传给每条 `pg` 命令，pgcli 把任意 `http(s)` 资源 URL 改写为 `<mirror>/<basename>`；已经在 mirror 下的 URL 和非 HTTP 路径保持不变。
+部分 add-on 是在创建时才下载资源的，此时安装阶段早已结束。`pgcli_http_url` 用来重定向这些下载：playbook 会把它导出为 `PGCLI_DOWNLOAD_MIRROR` 传给每条 `pg` 命令，pgcli 把任意 `http(s)` 资源 URL 改写为 `<mirror>/<basename>`；已经在 mirror 下的 URL 和非 HTTP 路径保持不变。
 
 把上游资源按原始文件名放进服务器根目录：
 
@@ -151,7 +149,7 @@ rootless podman 使用部署账号独立的镜像存储，root 已加载的镜�
 - 下载完成后 pgcli 仍会校验固定的 SHA-256，因此 mirror 上的文件必须与上游发布资源逐字节一致。
 - 使用固定版本。`--version latest` 会访问 GitHub API，这条请求不会被 mirror 重定向。
 - DocumentDB 的两个 DEB 会被复制进派生扩展镜像并在其中安装；mirror 覆盖的正是这两个包。
-- 其他扩展目录中的扩展在 `podman build` 阶段从 Pigsty DEB 仓库安装，`pgcli_download_mirror` 不会重定向这一步。设置 [`pgcli_proxy_url`](./proxy/) 后，构建中的 apt 和 curl 会走该代理；完全隔离的网络上仍应先在联网主机上构建好派生的 `-ext` 镜像（或镜像 Pigsty 仓库并在构建主机上配置 apt），再通过 `pgcli_images` 分发该镜像。
+- 其他扩展目录中的扩展在 `podman build` 阶段从 Pigsty DEB 仓库安装，`pgcli_http_url` 不会重定向这一步。设置 [`pgcli_proxy_url`](./proxy/) 后，构建中的 apt 和 curl 会走该代理；完全隔离的网络上仍应先在联网主机上构建好派生的 `-ext` 镜像（或镜像 Pigsty 仓库并在构建主机上配置 apt），再通过 `pgcli_images` 分发该镜像。
 - Litestream 不是 add-on：`pg sqlite install` 负责安装 sqlite3 与固定版本的
   Litestream。在用到 SQLite 的主机或分组上设置 `pgcli_sqlite_install: true`，
   `pgcli` 角色会在安装 play 中执行该命令，下载同样走 mirror。sqlite3 本身来自
@@ -230,7 +228,7 @@ cc26f8225af13233f901f86292d5a8373276654454c671316cd603d20378fdbf  ubuntu24.04-po
 367b2e79e05167af8409b28322f21b1ae5de033fc40820a3c27684a9974a56f2  zerofs-pgo-multiplatform.tar.gz
 ```
 
-运行时资源已覆盖所有在创建时通过 `pgcli_download_mirror` 下载的资源，版本与 pgcli 固定的版本一致：juicefs 1.4.1（amd64/arm64）、duckdb 1.5.6 与 2.0.0（仅 amd64）、Litestream 0.5.17（x86_64/arm64）、zerofs 与 DocumentDB DEB。其他版本无法通过固定 SHA-256 校验，需要先在 pgcli 中更新固定值再镜像新版本。
+运行时资源已覆盖所有在创建时通过 `pgcli_http_url` 下载的资源，版本与 pgcli 固定的版本一致：juicefs 1.4.1（amd64/arm64）、duckdb 1.5.6 与 2.0.0（仅 amd64）、Litestream 0.5.17（x86_64/arm64）、zerofs 与 DocumentDB DEB。其他版本无法通过固定 SHA-256 校验，需要先在 pgcli 中更新固定值再镜像新版本。
 
 ## 验证配置
 

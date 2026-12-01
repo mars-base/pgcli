@@ -68,9 +68,9 @@ uv run ansible <host> -m debug -a 'var=pgcli_proxy_env'
 
 ## NO_PROXY
 
-playbook 会自动追加四个离线 URL（`pgcli_install_binary_url`、
-`pgcli_podman_binary_url`、`pgcli_download_mirror`、
-`pgcli_images_http_url`）的主机名，以及 inventory 中所有 `private_ip`。
+playbook 会自动追加离线 URL（`pgcli_install_binary_url`、
+`pgcli_podman_binary_url`、`pgcli_http_url`）的主机名，
+以及 inventory 中所有 `private_ip`。
 
 其它内网服务请按**具体 IP 或域名**补充：Python（Ansible `get_url`/`uri`）和
 apt 不支持 `no_proxy` 里的 CIDR，`10.0.0.0/8` 这类网段只对 curl 和 Go 客户端

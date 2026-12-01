@@ -81,42 +81,38 @@ pgcli_install_binary_url: ""
 # Empty = the launcher comes from GitHub releases via install.sh.
 pgcli_podman_binary_url: ""
 
-# Offline mirror for host-side downloads: juicefs/zerofs/duckdb binaries and
-# the DocumentDB DEBs. When set, pgcli fetches each external release asset
-# from <mirror>/<basename> instead of GitHub or archive.ubuntu.com. This is the
-# same static server used for container images.
-# pgcli_download_mirror: "http://192.0.2.10:18080"
-pgcli_download_mirror: ""
+# Offline static HTTP server: serves the container image tarballs produced by
+# `make container-images-export` / scripts/export-images.sh and the host-side
+# runtime downloads (juicefs, zerofs and duckdb binaries, Litestream and the
+# DocumentDB DEBs). When set:
+#
+#   - the installer runs with --skip-pull, and every image missing from
+#     podman's local store is fetched from <url>/<archive> and loaded with
+#     `podman load`;
+#   - pg is handed the same URL as PGCLI_DOWNLOAD_MIRROR, so runtime assets
+#     are fetched from <url>/<basename> instead of GitHub or
+#     archive.ubuntu.com.
+#
+# The playbook first sends HEAD requests to the server root and to every
+# enabled archive; if any is unreachable or missing it aborts before changing
+# anything. Serve the directory with:
+#
+#   pg http start --listen 0.0.0.0 --port 18080 --dir images
+#
+# Leave empty for the online path: scripts/install.sh pulls the core images
+# from public registries and pg downloads runtime assets from their upstream
+# URLs.
+# pgcli_http_url: "http://192.0.2.10:18080"
+pgcli_http_url: ""
 
 # Host SQLite tooling: `pg sqlite` runs sqlite3 and Litestream directly on the
 # host, and Litestream is not an add-on type, so it has no `pg addon install`
 # path. When true, the pgcli role runs `pg sqlite install` during the install
 # play: sqlite3 comes from the distribution package manager and the pinned
 # Litestream 0.5.x binary is downloaded and sha256-verified.
-# pgcli_download_mirror redirects that download like the other runtime assets.
+# pgcli_http_url redirects that download like the other runtime assets.
 # Leave false when SQLite is not used on the host.
 pgcli_sqlite_install: false
-
-# ── Offline container images ────────────────────────────────────────────────
-# The image tarballs are large, so hosts can load them from a LAN static HTTP
-# server instead of pulling from public registries.
-#
-# Leave empty for the online path: scripts/install.sh pulls the core images.
-# Set it to the server root that contains the `podman save` tarballs produced
-# by `make container-images-export`, for example:
-#
-#   pgcli_images_http_url: "http://192.0.2.10:18080"
-#
-# and serve that directory with:
-#
-#   pg http start --listen 0.0.0.0 --port 18080 --dir images
-#
-# When set, the installer runs with --skip-pull, and every image missing from
-# podman's local store is fetched from <url>/<archive> and loaded with
-# `podman load`. The playbook first sends HEAD requests to the server root and
-# to every enabled archive; if any is unreachable or missing it aborts before
-# changing anything.
-pgcli_images_http_url: ""
 
 # Set to false for hosts that only need the pg binary and run no containers
 # (for example a pg_http file server): both the offline image check and the
@@ -138,15 +134,14 @@ pgcli_load_images: true
 # pgcli_proxy_env is merged into pgcli_deploy_env above, so every play that
 # runs as the deployment account picks it up.
 pgcli_proxy_url: ""
-# Hosts that bypass the proxy. The hosts of the four offline URLs above and
+# Hosts that bypass the proxy. The hosts of the offline URLs above and
 # every inventory private_ip are appended automatically. List other internal
 # services here by exact IP or hostname: Python (get_url/uri) and apt do not
 # understand CIDR entries in no_proxy.
 pgcli_no_proxy: "localhost,127.0.0.1,::1"
 
 _pgcli_direct_hosts: >-
-  {{ ([pgcli_install_binary_url, pgcli_podman_binary_url,
-       pgcli_download_mirror, pgcli_images_http_url]
+  {{ ([pgcli_install_binary_url, pgcli_podman_binary_url, pgcli_http_url]
       | select('match', '^https?://')
       | map('urlsplit', 'hostname') | select | list)
      + (groups['all'] | map('extract', hostvars)

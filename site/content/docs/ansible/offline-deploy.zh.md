@@ -146,8 +146,7 @@ server {
 ```yaml
 pgcli_install_binary_url: "http://192.0.2.10:18080/pgcli_xxx_linux_amd64.tar.gz"
 pgcli_podman_binary_url: "http://192.0.2.10:18080/podman-launcher-linux_amd64"
-pgcli_download_mirror: "http://192.0.2.10:18080"
-pgcli_images_http_url: "http://192.0.2.10:18080"
+pgcli_http_url: "http://192.0.2.10:18080"
 ```
 
 变量留空表示该类产物继续走在线路径。示例的 `pgcli_install_binary_url` 对应
@@ -155,7 +154,7 @@ pgcli_images_http_url: "http://192.0.2.10:18080"
 把地址改成 `/pg`。隔离的控制节点还要把
 `pgcli_install_script_src` 指向本地 `pgcli` checkout 里的 `scripts/install.sh`
 （例如 `/srv/pgcli/scripts/install.sh`）。设置了
-`pgcli_images_http_url` 后，安装过程带 `--skip-pull` 运行。
+`pgcli_http_url` 后，安装过程带 `--skip-pull` 运行。
 
 ## 5. 运行剧本
 
@@ -180,7 +179,7 @@ curl -I http://192.0.2.10:18080/pgcli-pg_18-2.59.3.tar
 uv run ansible single -m command -a 'pg list'
 ```
 
-第一台主机安装时，核心镜像应显示从 `pgcli_images_http_url` 加载，而不是从
+第一台主机安装时，核心镜像应显示从 `pgcli_http_url` 加载，而不是从
 registry 拉取。带 `auto_load` 的插件镜像在首次安装该类型 add-on 时才下载——
 届时确认请求了对应的 tar 包。
 

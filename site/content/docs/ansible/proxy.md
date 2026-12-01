@@ -74,9 +74,9 @@ uv run ansible <host> -m debug -a 'var=pgcli_proxy_env'
 
 ## NO_PROXY
 
-The playbooks append the hosts of the four offline URLs
+The playbooks append the hosts of the offline URLs
 (`pgcli_install_binary_url`, `pgcli_podman_binary_url`,
-`pgcli_download_mirror`, `pgcli_images_http_url`) and every inventory
+`pgcli_http_url`) and every inventory
 `private_ip` to `pgcli_no_proxy`.
 
 Add other internal endpoints by exact IP or hostname. Python (Ansible

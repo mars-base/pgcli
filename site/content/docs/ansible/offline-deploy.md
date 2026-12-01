@@ -161,8 +161,7 @@ In `group_vars/all/main.yml` (copied from the example on first use):
 ```yaml
 pgcli_install_binary_url: "http://192.0.2.10:18080/pgcli_xxx_linux_amd64.tar.gz"
 pgcli_podman_binary_url: "http://192.0.2.10:18080/podman-launcher-linux_amd64"
-pgcli_download_mirror: "http://192.0.2.10:18080"
-pgcli_images_http_url: "http://192.0.2.10:18080"
+pgcli_http_url: "http://192.0.2.10:18080"
 ```
 
 Leaving a variable empty keeps that class of asset on the online path. The
@@ -172,7 +171,7 @@ Leaving a variable empty keeps that class of asset on the online path. The
 isolated control node also point `pgcli_install_script_src` at the
 `scripts/install.sh` of your local `pgcli` checkout (for example
 `/srv/pgcli/scripts/install.sh`). With
-`pgcli_images_http_url` set, the installer runs with `--skip-pull`.
+`pgcli_http_url` set, the installer runs with `--skip-pull`.
 
 ## 5. Run the playbook
 
@@ -200,7 +199,7 @@ uv run ansible single -m command -a 'pg list'
 ```
 
 The install output for the first host should show core images loading from
-`pgcli_images_http_url` instead of a registry pull. Add-on images marked
+`pgcli_http_url` instead of a registry pull. Add-on images marked
 `auto_load` download on the first add-on install of that type — confirm the
 corresponding tarball is requested then.
 

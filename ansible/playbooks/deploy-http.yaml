@@ -37,7 +37,7 @@
   vars:
     pgcli_load_images: false
     pgcli_install_skip_pull: true
-  environment: "{{ pgcli_proxy_env | combine({'PGCLI_DOWNLOAD_MIRROR': pgcli_download_mirror | default('')}) }}"
+  environment: "{{ pgcli_proxy_env | combine({'PGCLI_DOWNLOAD_MIRROR': pgcli_http_url | default('')}) }}"
   roles:
     - role: pgcli
       tags: [pgcli]

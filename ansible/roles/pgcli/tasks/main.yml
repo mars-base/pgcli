@@ -191,7 +191,7 @@
 - name: Verify the offline image source
   ansible.builtin.include_tasks: offline-check.yml
   when:
-    - pgcli_images_http_url | length > 0
+    - pgcli_http_url | length > 0
     - pgcli_load_images | default(true) | bool
 
 - name: Check for an installed pg binary
@@ -290,7 +290,7 @@
 # when an offline image source is configured; images.yml loads them instead.
 - name: Install pg via the install script
   ansible.builtin.command:
-    argv: "{{ [pgcli_install_script_path] + ([pgcli_install_version] if pgcli_install_version | length > 0 else []) + (['--skip-pull'] if (pgcli_install_skip_pull | bool) or (pgcli_images_http_url | length > 0) else []) + _pgcli_registry_mirror_flags }}"
+    argv: "{{ [pgcli_install_script_path] + ([pgcli_install_version] if pgcli_install_version | length > 0 else []) + (['--skip-pull'] if (pgcli_install_skip_pull | bool) or (pgcli_http_url | length > 0) else []) + _pgcli_registry_mirror_flags }}"
   environment:
     INSTALL_DIR: "{{ pgcli_install_path | dirname }}"
   become: true
@@ -375,7 +375,7 @@
 
 - name: Initialize the host for the offline pg binary
   ansible.builtin.command:
-    argv: "{{ [pgcli_install_script_path, '--skip-binary'] + (['--skip-pull'] if (pgcli_install_skip_pull | bool) or (pgcli_images_http_url | length > 0) else []) + _pgcli_registry_mirror_flags }}"
+    argv: "{{ [pgcli_install_script_path, '--skip-binary'] + (['--skip-pull'] if (pgcli_install_skip_pull | bool) or (pgcli_http_url | length > 0) else []) + _pgcli_registry_mirror_flags }}"
   environment:
     INSTALL_DIR: "{{ pgcli_install_path | dirname }}"
   become: true
@@ -410,7 +410,7 @@
 
 # `pg sqlite` runs sqlite3 and Litestream directly on the host, and Litestream
 # is not an add-on type, so it has no `pg addon install` path. Opt in per host
-# or group; pgcli_download_mirror then redirects the Litestream download like
+# or group; pgcli_http_url then redirects the Litestream download like
 # the other runtime assets.
 - name: Install the SQLite host tooling (sqlite3 and Litestream)
   ansible.builtin.command:
@@ -419,7 +419,7 @@
       - sqlite
       - install
   environment:
-    PGCLI_DOWNLOAD_MIRROR: "{{ pgcli_download_mirror | default('') }}"
+    PGCLI_DOWNLOAD_MIRROR: "{{ pgcli_http_url | default('') }}"
   become: true
   register: _pgcli_sqlite_install
   changed_when: >-
@@ -435,7 +435,7 @@
     - name: Load container images from the offline HTTP server
       ansible.builtin.include_tasks: images.yml
       when:
-        - pgcli_images_http_url | length > 0
+        - pgcli_http_url | length > 0
         - pgcli_load_images | default(true) | bool
 
 - name: Configure pgcli for the deployment account

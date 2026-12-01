@@ -100,8 +100,8 @@ ansible_port=22
 # ── HTTP file server ───────────────────────────────────────────────────────
 # Hosts that serve offline install assets (pg binary, podman launcher, image
 # tarballs) with `pg http`. Point pgcli_install_binary_url,
-# pgcli_podman_binary_url, pgcli_download_mirror and pgcli_images_http_url at
-# the server root in group_vars/all/main.yml.
+# pgcli_podman_binary_url and pgcli_http_url at the server in
+# group_vars/all/main.yml.
 [http]
 node1
 
