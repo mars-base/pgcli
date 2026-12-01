@@ -10,6 +10,7 @@ addon_redis_single_params: []
 # Per-entry params replace addon_redis_single_params for that instance.
 
 # Example:
+#   - "--version=8"                  # major 7 or 8; 8 is the default (redis:8.10.2)
 #   - "--data-dir=/data/pg/addon/redis/redis1"
 #   - "--port=6379"
 #   - "--maxmemory=256mb"
@@ -23,6 +24,8 @@ pgcli_addons:
     state: present
     name: cache
     params:
+      - "--version"
+      - "8"
       - "--port"
       - "6379"
       - "--maxmemory"
@@ -33,6 +36,8 @@ pgcli_addons:
     state: present
     name: session
     params:
+      - "--version"
+      - "8"
       - "--port"
       - "6380"
       - "--maxmemory"
