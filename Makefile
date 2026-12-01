@@ -401,6 +401,14 @@ IMAGES := \
 	docker.io/library/rabbitmq:4.4.0-management \
 	docker.io/apache/rocketmq:5.5.0 \
 	docker.io/rancher/k3s:v1.37.2-k3s1 \
+	docker.io/rancher/klipper-helm:v0.13.3-build20261021 \
+	docker.io/rancher/klipper-lb:v0.4.17 \
+	docker.io/rancher/local-path-provisioner:v0.0.37 \
+	docker.io/rancher/mirrored-coredns-coredns:1.14.7 \
+	docker.io/rancher/mirrored-library-busybox:1.37.0 \
+	docker.io/rancher/mirrored-library-traefik:3.7.15 \
+	docker.io/rancher/mirrored-metrics-server:v0.9.0 \
+	docker.io/rancher/mirrored-pause:3.10.2 \
 	docker.io/prom/node-exporter:v1.12.1 \
 	docker.io/pgsty/pg_exporter:1.5.0 \
 	docker.io/chaitin/safeline-postgres:15.18 \

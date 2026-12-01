@@ -68,6 +68,25 @@ pgcli 使用的容器镜像及其默认 tag。
 | `docker.io/chaitin/safeline-fvm` | `9.4.7` | SafeLine 文件/版本管理服务，仅 linux/amd64；rootful bridge 静态 IP | 同上 |
 | `docker.io/chaitin/safeline-chaos` | `9.4.7` | SafeLine 流量仿真服务，仅 linux/amd64；rootful bridge 静态 IP | 同上 |
 
+## K3s 系统镜像
+
+K3s 节点由 containerd 直接导入的系统镜像，版本取自 K3s `v1.37.2+k3s1`
+发布包里的官方 `k3s-images.txt`，随节点镜像版本一起升级。它们**不经过
+Podman 加载**：离线部署时把导出的 tar 放到 K3s 节点的
+`<data-dir>/agent/images/`（容器内 `/var/lib/rancher/k3s/agent/images/`），
+节点启动时自动导入（写入后需重启 K3s 容器生效）。pgcli 没有对应配置常量。
+
+| 镜像 | Tag | 用途 | 配置常量 |
+|------|-----|------|----------|
+| `docker.io/rancher/klipper-helm` | `v0.13.3-build20261021` | Helm Controller（安装内置 chart） | — |
+| `docker.io/rancher/klipper-lb` | `v0.4.17` | ServiceLB（内置负载均衡） | — |
+| `docker.io/rancher/local-path-provisioner` | `v0.0.37` | 内置 local-path StorageClass | — |
+| `docker.io/rancher/mirrored-coredns-coredns` | `1.14.7` | 集群 DNS | — |
+| `docker.io/rancher/mirrored-library-busybox` | `1.37.0` | local-path-provisioner 的 helperPod 工具镜像 | — |
+| `docker.io/rancher/mirrored-library-traefik` | `3.7.15` | 内置 Ingress（Traefik） | — |
+| `docker.io/rancher/mirrored-metrics-server` | `v0.9.0` | metrics-server | — |
+| `docker.io/rancher/mirrored-pause` | `3.10.2` | Pod 沙箱 pause 镜像 | — |
+
 ## 镜像导出
 
 **推荐一步式**：`make container-images-export` 把下面全部清单镜像（amd64）
@@ -78,6 +97,12 @@ pgcli 使用的容器镜像及其默认 tag。
 `scripts/export-images.sh --ansible ansible/group_vars/all/main.yml -o <目录>`；
 `pg http` 提供 HTTP 服务的完整流程见
 [离线镜像服务器](../site/content/docs/ansible/image-server.md)。
+
+`scripts/export-images.sh` 默认还会把 add-on 创建时下载的运行时资产
+（juicefs/zerofs/duckdb/Litestream 主机二进制与 DocumentDB DEB，见
+[离线与隔离环境安装](../site/content/docs/ansible/offline.md#runtime-downloads-host-binaries-and-debs)）
+下载进同一目录并校验固定 SHA-256；已存在的文件直接跳过（`-f` 强制重下，
+`--no-assets` 关闭）。`make container-images-export` 只导出镜像。
 
 手工等价命令如下。
 
@@ -184,6 +209,16 @@ podman save -o "$TARGET/rocketmq_5.5.0.tar" docker.io/apache/rocketmq:5.5.0
 podman pull --platform linux/amd64 docker.io/rancher/k3s:v1.37.2-k3s1
 podman save -o "$TARGET/k3s_v1.37.2-k3s1.tar" \
   docker.io/rancher/k3s:v1.37.2-k3s1
+
+# K3s 系统镜像（k3s-images.txt for v1.37.2+k3s1）。离线 K3s 节点把导出的 tar
+# 放进 <data-dir>/agent/images/，由节点 containerd 导入，不经过 podman load
+for img in klipper-helm:v0.13.3-build20261021 klipper-lb:v0.4.17 \
+           local-path-provisioner:v0.0.37 mirrored-coredns-coredns:1.14.7 \
+           mirrored-library-busybox:1.37.0 mirrored-library-traefik:3.7.15 \
+           mirrored-metrics-server:v0.9.0 mirrored-pause:3.10.2; do
+  podman pull --platform linux/amd64 docker.io/rancher/"$img"
+  podman save -o "$TARGET/$(echo "$img" | tr : _).tar" docker.io/rancher/"$img"
+done
 
 # safeline 全栈（雷池 WAF CE）上游镜像仅 linux/amd64，逐个 pull + save
 for img in safeline-postgres:15.18 safeline-mgt:9.4.7 safeline-detector:9.4.7 \
@@ -527,14 +562,19 @@ done
   多架构 manifest list，amd64 + arm64 + arm）。镜像 `FROM scratch`、无 shell，
   `ENTRYPOINT /bin/k3s`，`server`/`agent` 作为镜像名后的第一个参数。pgcli 以
   **rootful Podman + host 网络 + privileged** 运行它，数据/kubelet/CNI/log 目录
-  全部 bind mount，token 与 `registries.yaml` 只读挂载。K3s 系统镜像
-  （pause/coredns/traefik 等）**不在本清单**——离线环境还需预置 K3s
-  airgap-images tarball（见 [K3s 文档](../site/content/docs/addon/k3s.zh.md)）
+  全部 bind mount，token 与 `registries.yaml` 只读挂载。它依赖的 K3s 系统镜像
+  （pause/coredns/traefik 等）单列在“K3s 系统镜像”一节，版本与节点镜像对应的
+  官方 `k3s-images.txt` 对齐；这些 tar 由节点 containerd 从 airgap 目录
+  （`<data-dir>/agent/images/`）导入，不经过 pgcli 的 Podman 镜像加载
+  （见 [K3s 文档](../site/content/docs/addon/k3s.zh.md)）
 - **pgbouncer** / **postgrest** / **haproxy** / **etcd** / **pgdog**：上游官方或社区维护的稳定版本
 
 ---
 
-**最后更新**：2026-11-27（新增 k3s 节点镜像并同步 Makefile IMAGES、Ansible
+**最后更新**：2026-12-01（补录 K3s v1.37.2+k3s1 的 8 个系统镜像并同步
+Makefile IMAGES；`scripts/export-images.sh` 默认自动下载 add-on 运行时资产
+（juicefs/zerofs/duckdb/Litestream 与 DocumentDB DEB，已存在则跳过）；
+2026-11-27 新增 k3s 节点镜像并同步 Makefile IMAGES、Ansible
 `pgcli_images` 与 `scripts/export-images.sh` 清单来源；2026-11-26 新增 valkey
 三个大版本镜像并同步 Makefile IMAGES 与 Ansible
 `pgcli_images`；同日补录 clickhouse-keeper 镜像并同步 Makefile IMAGES 与 Ansible
