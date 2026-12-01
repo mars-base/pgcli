@@ -18,7 +18,7 @@ _addon_cluster_etcd_join_args: >-
 #   - "--root-user=root"
 #   - "--tls"
 
-addon_etcd_cluster_addons:
+pgcli_addons:
   - type: etcd
     state: present
     name: "etcd-{{ (_addon_cluster_etcd_index | int) + 1 }}"

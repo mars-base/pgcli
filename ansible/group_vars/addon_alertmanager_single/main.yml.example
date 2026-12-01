@@ -31,7 +31,7 @@ addon_alertmanager_single_conf: ""
 #   receivers:
 #     - name: noop
 
-addon_alertmanager_single_addons:
+pgcli_addons:
   - type: alertmanager
     state: present
     name: am1

@@ -20,7 +20,7 @@ _addon_cluster_valkey_password: ""
 #   - "--maxmemory-policy=allkeys-lru"
 #   - "--aof"
 
-addon_valkey_cluster_addons:
+pgcli_addons:
   - type: valkey
     state: present
     name: valkey-cluster

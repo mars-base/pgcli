@@ -28,7 +28,7 @@ _addon_cluster_rustfs_endpoint_args: >-
 # Listen and API/console ports are already set below; add other flags to
 # each entry's params as needed.
 
-addon_rustfs_cluster_addons:
+pgcli_addons:
   - type: rustfs
     state: present
     name: rustfs-cluster

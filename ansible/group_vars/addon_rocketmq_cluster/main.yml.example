@@ -23,7 +23,7 @@ _addon_cluster_rocketmq_peer_args: >-
 #   - "--proxy-port=8080"
 #   - "--config-option=flushDiskType=SYNC_FLUSH"
 
-addon_rocketmq_cluster_addons:
+pgcli_addons:
   - type: rocketmq
     state: present
     name: rocketmq-cluster

@@ -110,8 +110,9 @@ db-03
 - `[ha_etcd]` and `[ha_cluster]` are role marker groups. The first etcd host
   bootstraps the DCS; Patroni member names follow `[ha_cluster]` order.
 - Add-on groups are named `addon_<type>_single` (one host) and
-  `addon_<type>_cluster` (three or four hosts). Declare them all at once —
-  their variables are uniquely named and `--limit` picks one group per run.
+  `addon_<type>_cluster` (three or four hosts). They all declare
+  `pgcli_addons`, so keep a host in one add-on group at a time; `--limit` picks
+  one group per run.
 
 ## Rootless deployment
 
@@ -205,10 +206,11 @@ scenario group's file and run `apply.yaml --limit <scenario>`. The
 files are not merged into a scenario group automatically, so copy the entries
 (and their `params`) into the scenario group when you want them there.
 
-Add-on groups can all stay declared at once because every variable is uniquely
-named and `--limit` selects one group. Keep the scenario and HA groups disabled
-while running add-on groups — their group-level `pgcli_instances` and
-`pgcli_addons` override the list selected by the add-on `--limit`.
+Every add-on group declares its own `pgcli_addons` list — the same variable the
+scenario groups use — so add-on resources are configured the same way
+everywhere. A host should resolve only one group's lists: keep a host in one
+group set, keep the scenario and HA groups disabled while running add-on
+groups, and select add-on groups with `--limit`.
 
 ## Global variables: `group_vars/all/main.yml`
 
@@ -229,7 +231,7 @@ The example file is commented field by field. The blocks that matter most:
 | `pgcli_instance_defaults` | Default `state`, `autostart`, `backup_target`, `password_length`, `extensions`, `clean_data` |
 | `pgcli_instances` | Desired instances (normally set per mode group; add-on groups declare their own, selected by `--limit`) |
 | `pgcli_daemons` | Host processes managed by `pg daemon` (webhook receivers, …); entries without `host` run everywhere |
-| `pgcli_addons` | The selected add-on group's list (`addon_<kind>_addons`) |
+| `pgcli_addons` | Add-ons declared by the host's group in `group_vars/<group>/main.yml` |
 | `_addon_limit`, `_addon_group`, `_addon_type`, `_addon_mode` | Add-on selector derived from `--limit addon_<type>_<single\|cluster>` |
 
 `pgcli_config_defaults` is consumed only on the first `pg config init`; editing

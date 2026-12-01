@@ -28,7 +28,7 @@ addon_pgexporter_single_params: >-
 #   - "--monitor-user=pgexporter"
 #   - "--config-file=/etc/pgexporter/custom.yml"
 
-addon_pgexporter_single_addons: >-
+pgcli_addons: >-
   {{ [{'type': 'pgexporter', 'state': 'present', 'name': 'pgex1',
        'dsn': addon_pgexporter_single_remote_dsn}]
      if addon_pgexporter_single_remote_dsn | length > 0 else

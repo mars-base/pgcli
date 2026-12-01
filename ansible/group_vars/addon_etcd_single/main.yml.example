@@ -14,7 +14,7 @@ addon_etcd_single_params: []
 #   - "--advertise-host=10.0.0.1"   # listen on 127.0.0.1 plus this address
 #   - "--auth"
 
-addon_etcd_single_addons:
+pgcli_addons:
   - type: etcd
     state: present
     name: etcd1

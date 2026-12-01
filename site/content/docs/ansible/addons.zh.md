@@ -4,9 +4,9 @@ description: "配置 addon_<type>_<mode> 分组 —— 安装/移除顶层或实
 weight: 40
 ---
 
-插件在 `group_vars/addon_<type>_<mode>/main.yml` 中以 `addon_<group>_addons`
-列表声明。`group_vars/all` 会把 `--limit` 所选分组的列表读入 `pgcli_addons`，
-因此一次运行只选择一组插件：
+插件在 `group_vars/<group>/main.yml` 中以 `pgcli_addons` 列表声明——场景分组
+（observable、ha_etcd、S3 等）用的是同一个变量，插件资源在各处都以同样的方式
+理解和配置。`--limit` 决定哪个分组的主机收敛自己的列表：
 
 ```bash
 uv run ansible-playbook playbooks/apply.yaml \
@@ -15,8 +15,8 @@ uv run ansible-playbook playbooks/apply.yaml \
 
 仓库为每种插件类型和安装形态各提供一个分组：`addon_<type>_single`（1 台主机）
 与 `addon_<type>_cluster`（3 或 4 台主机）。集群形态见
-[插件集群](./addon-cluster/)。`ha_etcd` 与 S3 分组直接定义 `pgcli_addons`，
-用法不变。`type` 接受 `pg addon install` 支持的所有插件——完整列表见
+[插件集群](./addon-cluster/)。`ha_etcd` 与 S3 分组使用同一个 `pgcli_addons`
+变量。`type` 接受 `pg addon install` 支持的所有插件——完整列表见
 [插件参考](../../addon/)（pgbouncer、pgdog、etcd、haproxy、
 minio/silo/rustfs、redis/valkey、nginx、prometheus、kafka 等）。
 
@@ -52,7 +52,7 @@ minio/silo/rustfs、redis/valkey、nginx、prometheus、kafka 等）。
 条目级 `args` 仍然在最终参数之后追加。
 
 ```yaml
-addon_redis_single_addons:
+pgcli_addons:
   - type: redis
     name: cache
     state: present
@@ -77,8 +77,8 @@ addon_redis_single_addons:
 `addons.<type>.<name>`。因为 `params` 是整体替换，公共 flag 需要在每个条目里重复
 （可以用 YAML anchor）。变量名是 `addon_<group>_params`，`<group>` 为 `--limit`
 所选分组（例如 `addon_redis_single_params` 或
-`addon_clickhouse_keeper_cluster_params`）。直接定义 `pgcli_addons` 的分组回退到
-`addon_<type>_params`。
+`addon_clickhouse_keeper_cluster_params`）。未限定到 `addon_*` 分组的运行
+（例如场景分组）回退到 `addon_<type>_params`。
 
 ## 内联配置文件
 
@@ -96,7 +96,7 @@ addon_haproxy_single_conf: |
       timeout server 30m
   # ... frontend/backend ...
 
-addon_haproxy_single_addons:
+pgcli_addons:
   - type: haproxy
     name: lb1
     state: present
@@ -120,7 +120,7 @@ addon_privoxy_single_conf: |
   permit-access 172.16.0.0/12
   permit-access 192.168.0.0/16
 
-addon_privoxy_single_addons:
+pgcli_addons:
   - type: privoxy
     name: privoxy1
     state: present
@@ -198,16 +198,16 @@ S3 与 HA 分组见本站的对应页面。
 顶层插件：
 
 ```yaml
-addon_nodeexporter_single_addons:
+pgcli_addons:
   - type: nodeexporter
     name: ne1
     state: present
 ```
 
-`--limit addon_nodeexporter_single` 会让 `group_vars/all` 把该列表读入分组的
-`pgcli_addons`（该组只有一台主机）。
+`--limit addon_nodeexporter_single` 会把该分组的 `pgcli_addons` 列表应用到组内
+唯一的主机。
 
-直接设置 `pgcli_addons` 的分组使用相同的条目格式。
+场景分组使用相同的条目格式。
 `group_vars/ha_etcd/main.yml.example` 为每台主机生成一个 etcd 成员：
 
 ```yaml
@@ -236,7 +236,7 @@ addon_pgbouncer_single_instances:
     host: "{{ inventory_hostname }}"
     state: started
 
-addon_pgbouncer_single_addons:
+pgcli_addons:
   - type: pgbouncer
     instance: your_pg_ins01
     state: present
@@ -253,14 +253,14 @@ addon_pgbouncer_single_addons:
 `your_pg_ins01` 实例，设置后不再创建本地实例，改为连接该服务器：
 
 ```yaml
-addon_pgbouncer_single_addons:
+pgcli_addons:
   - type: pgbouncer
     pg_name: remote-proj01
     dsn: postgres://admin:secret@db.example.com:5432/proj01
     state: present
 ```
 
-pgexporter 同样声明在 `addon_pgexporter_single_addons` 中，但用 `name` 而不是
+pgexporter 同样声明在 pgexporter 分组的 `pgcli_addons` 中，但用 `name` 而不是
 `pg_name`。本地模式（不带 `dsn`）的条目可以在 `params` 里用
 `--monitor-password-file FILE`（或 `--monitor-password VALUE`）固定监控角色密码，
 这样副本上以 `dsn` 原样拨号的条目可复用同一凭据，无需安装后再取密码。
@@ -273,9 +273,8 @@ pgdog 没有 `--dsn` 参数；请改用 `params` 传递
 
 ## 多个条目
 
-每个分组列表都是 YAML 列表，按顺序逐个收敛。上面的 redis 示例就在一个分组里
-声明了两个同类型实例。直接设置 `pgcli_addons` 的分组（例如 `ha_etcd`）还可以在
-同一列表里混合类型：
+每个分组的 `pgcli_addons` 都是 YAML 列表，按顺序逐个收敛。上面的 redis 示例就在
+一个分组里声明了两个同类型实例。同一个列表还可以混合类型：
 
 ```yaml
 pgcli_addons:
@@ -301,7 +300,7 @@ pgcli_addons:
   运行都会与控制台对账。
 
 ```yaml
-addon_safeline_single_addons:
+pgcli_addons:
   - type: safeline
     name: safeline1
     state: present
@@ -352,7 +351,7 @@ uv run ansible-playbook playbooks/apply.yaml --limit addon_nginx_single --tags a
 # 收敛一个集群分组
 uv run ansible-playbook playbooks/apply.yaml --limit addon_etcd_cluster --tags addon
 
-# 共享 etcd DCS 分组（直接定义 pgcli_addons）
+# 共享 etcd DCS 分组
 uv run ansible-playbook playbooks/apply.yaml --tags addon --limit ha_etcd
 ```
 
@@ -363,8 +362,8 @@ uv run ansible-playbook playbooks/apply.yaml --tags addon --limit ha_etcd
   pgbouncer/postgrest 用 `--pg-name <pg_name>`，实例级插件用 `-i
   <instance>`；默认一并删除数据，插件支持时可用 `clean_data: false` 保留。
   etcd 的移除路径总会删除其数据目录。
-- 不带 `addon_*` limit 运行 `--tags addon` 时，插件组的 `pgcli_addons` 为空，
-  这些主机是 no-op；直接定义 `pgcli_addons` 的分组（ha_etcd、S3）仍会收敛。
+- 插件 play 收敛每台主机从所属分组解析出的 `pgcli_addons`。用 `--limit` 限定
+  运行范围；分组未在 inventory 中启用的主机保留空默认值，是 no-op。
 
 ## etcd 生命周期
 

@@ -105,8 +105,8 @@ db-03
 - `[ha_etcd]` 与 `[ha_cluster]` 是角色标记分组。etcd 首台负责 bootstrap；
   Patroni 成员名按 `[ha_cluster]` 顺序对应。
 - 插件分组命名为 `addon_<type>_single`（1 台）与 `addon_<type>_cluster`
-  （3 或 4 台）。可以同时声明全部插件分组——变量名互不冲突，每次用 `--limit`
-  选择一个。
+  （3 或 4 台）。它们都用 `pgcli_addons` 声明资源，因此一台主机同时只属于一个
+  插件分组；每次用 `--limit` 选择一个分组。
 
 ## Rootless 部署
 
@@ -190,9 +190,10 @@ namespace、集群和 HAProxy 列表，把它们替换为一个位于账号 home
 插件：它们的变量文件不会自动合并进场景分组，需要时把条目（连同 `params`）复制
 到场景分组中。
 
-插件分组可以同时声明全部类型，因为每组变量名互不冲突，由 `--limit` 选择一个。
-运行插件分组时仍要保持场景分组和 HA 分组关闭——它们组级的
-`pgcli_instances` / `pgcli_addons` 会覆盖插件 `--limit` 选中的列表。
+每个插件分组都用 `pgcli_addons` 声明自己的插件列表，与场景分组是同一个变量，
+插件资源的理解和配置方式因此统一。每台主机只应解析一个分组的列表：一台主机只
+属于一个分组集合，运行插件分组时保持场景分组和 HA 分组关闭，并用 `--limit`
+选择插件分组。
 
 ## 全局变量：`group_vars/all/main.yml`
 
@@ -213,7 +214,7 @@ namespace、集群和 HAProxy 列表，把它们替换为一个位于账号 home
 | `pgcli_instance_defaults` | 实例默认 `state`、`autostart`、`backup_target`、`password_length`、`extensions`、`clean_data` |
 | `pgcli_instances` | 期望实例列表（通常放在各模式分组；插件分组也可声明，由 `--limit` 选中） |
 | `pgcli_daemons` | 由 `pg daemon` 管理的主机长驻进程（webhook 接收端等）；不写 `host` 时在所有主机运行 |
-| `pgcli_addons` | `--limit` 所选插件分组的列表（`addon_<kind>_addons`） |
+| `pgcli_addons` | 主机所属分组在 `group_vars/<group>/main.yml` 中声明的插件列表 |
 | `_addon_limit`、`_addon_group`、`_addon_type`、`_addon_mode` | 由 `--limit addon_<type>_<single\|cluster>` 推导的插件选择器 |
 
 `pgcli_config_defaults` 只在首次 `pg config init` 时生效；之后修改不会重写已有的

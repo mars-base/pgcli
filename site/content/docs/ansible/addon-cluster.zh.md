@@ -54,21 +54,21 @@ cp group_vars/addon_etcd_cluster/main.yml.example \
 ```
 
 `main.yml` 已被 gitignore；环境相关的值（SeaweedFS 元数据 DSN、显式密码等）都放在
-这里。每个文件声明自己的拓扑变量和一个 `addon_<group>_addons` 列表，打开一个文件
-就能看到该插件需要的全部配置：
+这里。每个文件声明自己的拓扑变量和一个 `pgcli_addons` 列表——与场景分组和单机
+插件分组是同一个变量——打开一个文件就能看到该插件需要的全部配置：
 
 ```yaml
 _addon_cluster_etcd_hosts: "{{ groups['addon_etcd_cluster'] }}"
 _addon_cluster_etcd_index: "{{ _addon_cluster_etcd_hosts.index(inventory_hostname) | int }}"
 
-addon_etcd_cluster_addons:
+pgcli_addons:
   - type: etcd
     state: present
     name: "etcd-{{ (_addon_cluster_etcd_index | int) + 1 }}"
 ```
 
-分组名和变量名中的类型把 `-` 换成 `_`：
-`addon_clickhouse_keeper_cluster_addons` 对应 clickhouse-keeper。
+分组名中的类型把 `-` 换成 `_`：
+`addon_clickhouse_keeper_cluster` 对应 clickhouse-keeper。
 
 每个列表条目遵循[插件](./addons/)页记录的字段；`state` 直接写在条目上：
 
@@ -89,14 +89,11 @@ _addon_type: "{{ _addon_kind | regex_replace('_(single|cluster)$', '') }}"
 _addon_mode: >-
   {{ 'cluster' if _addon_kind is match('.*_cluster$')
      else ('single' if _addon_kind is match('.*_single$') else '') }}
-pgcli_addons: >-
-  {{ lookup('vars', 'addon_' ~ _addon_kind ~ '_addons', default=[])
-     if _addon_group | length > 0 else [] }}
 ```
 
-`--limit addon_etcd_cluster` 会在那三台主机上把 `pgcli_addons` 展开为
-`addon_etcd_cluster_addons`；不传 add-on limit 时得到空列表，play 什么也不做。
-`apply.yaml` 会拒绝通配符、逗号分隔的列表，以及缺少模式后缀的 `addon_<type>`。
+`--limit addon_etcd_cluster` 把运行限定在那三台主机上，每台主机收敛自己分组声明的
+`pgcli_addons` 列表。`apply.yaml` 会拒绝通配符、逗号分隔的列表，以及缺少模式
+后缀的 `addon_<type>`。
 
 ## 共享材料
 

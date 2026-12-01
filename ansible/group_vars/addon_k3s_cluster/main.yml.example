@@ -222,7 +222,7 @@ _addon_k3s_cluster_flags: >-
   {%- endif -%}
   {{ out }}
 
-addon_k3s_cluster_addons:
+pgcli_addons:
   - type: k3s
     state: present
     name: "{{ addon_k3s_name }}"

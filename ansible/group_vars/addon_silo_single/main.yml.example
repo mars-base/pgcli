@@ -14,7 +14,7 @@ addon_silo_single_params: []
 #   - "--root-user=admin"
 #   - "--tls"
 
-addon_silo_single_addons:
+pgcli_addons:
   - type: silo
     state: present
     name: silo1

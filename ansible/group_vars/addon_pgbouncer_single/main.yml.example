@@ -29,7 +29,7 @@ addon_pgbouncer_single_params: []
 #   - "--reserve-pool-size=5"
 #   - "--query-timeout=30"
 
-addon_pgbouncer_single_addons: >-
+pgcli_addons: >-
   {{ [{'type': 'pgbouncer', 'state': 'present',
        'pg_name': addon_pgbouncer_single_pg_name,
        'dsn': addon_pgbouncer_single_remote_dsn}]

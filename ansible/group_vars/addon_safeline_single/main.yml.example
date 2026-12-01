@@ -30,7 +30,7 @@ addon_safeline_single_params: []
 #   - "--version=9.4.7"             # SafeLine release tag (all component images share it)
 #   - "--postgres-version=15.18"    # tag of the bundled chaitin/safeline-postgres image
 
-addon_safeline_single_addons:
+pgcli_addons:
   - type: safeline
     state: present                  # present installs/keeps; absent removes the add-on
     name: safeline1

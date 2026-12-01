@@ -14,7 +14,7 @@ addon_kafka_single_params: []
 #   - "--config-option=num.partitions=3"
 #   - "--tls"
 
-addon_kafka_single_addons:
+pgcli_addons:
   - type: kafka
     state: present
     name: kafka1

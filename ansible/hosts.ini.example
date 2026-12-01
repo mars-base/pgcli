@@ -15,8 +15,11 @@
 #
 # Add-on testing: each add-on type has its own group, named
 # addon_<type>_single (one host) or addon_<type>_cluster (cluster members).
-# Select exactly one with --limit; the add-on play derives the type and mode
-# from that group name, for example:
+# Each group declares its add-ons as a pgcli_addons list in its
+# group_vars/addon_<type>_<mode>/main.yml — the same variable the scenario
+# groups use, so add-on resources are configured the same way everywhere.
+# Select exactly one group with --limit; the add-on play derives the type and
+# mode from that group name, for example:
 #
 #   uv run ansible-playbook playbooks/apply.yaml --limit addon_haproxy_single --tags addon
 #   uv run ansible-playbook playbooks/apply.yaml --limit addon_etcd_cluster --tags addon
@@ -35,15 +38,15 @@
 # retry until the bootstrap server is up, so order does not decide anything.
 # k3s uses only the cluster group, even for a single node.
 #
-# Enable one scenario group set at a time. The single/samehost/crosshost mode
-# groups and instance_addon_mixed define pgcli_instances at group level;
-# instance_addon_mixed and ha_etcd can also define pgcli_addons. Any active
-# scenario/HA group would override the add-on selection for its hosts. The
-# scenario groups stay commented out here and while testing add-on groups.
-# safeline and k3s are the exceptions: their add-on groups always select their
-# own list and run the commands as root (rootful podman), even on a host whose
-# scenario group is configured rootless; the stack stays in the deployment
-# account's pgcli config.
+# Enable one group set at a time. The single/samehost/crosshost mode groups
+# and instance_addon_mixed define pgcli_instances at group level;
+# instance_addon_mixed, ha_etcd and the add-on groups declare pgcli_addons.
+# A host should belong to only one group set: group vars override each other,
+# so a shared host resolves a single pgcli_addons list. The scenario groups
+# stay commented out here and while testing add-on groups.
+# safeline and k3s additionally run their add-on commands as root (rootful
+# podman), even on a host whose scenario group is configured rootless; the
+# stack stays in the deployment account's pgcli config.
 
 [all]
 node1 ansible_host=192.0.2.10 private_ip=192.0.2.10
@@ -181,8 +184,9 @@ node1
 # DCS role: hosts that run the shared etcd cluster. Order matters: the first
 # host bootstraps etcd; the rest join it in apply.yaml's serial: 1 add-on play.
 # In the co-located layout these hosts also appear in [ha_cluster] below.
-# Keep the HA groups commented while testing add-ons: ha_etcd defines
-# pgcli_addons at group level and overrides the --limit selection.
+# Keep the HA groups commented while testing add-ons: ha_etcd declares its own
+# pgcli_addons for its hosts, and each host should resolve only one group's
+# resource lists.
 # [ha_etcd]
 # node2
 # node3

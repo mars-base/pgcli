@@ -35,7 +35,7 @@ _addon_cluster_clickhouse_admin_password: ""
 #   - "--tcp-port=9000"
 #   - "--config-option=max_server_memory_usage=2147483648"
 
-addon_clickhouse_cluster_addons:
+pgcli_addons:
   - type: clickhouse
     state: present
     name: clickhouse-cluster

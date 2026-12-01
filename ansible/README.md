@@ -362,8 +362,11 @@ host binaries.
 Each add-on has an inventory group with a fixed topology: `addon_<type>_single`
 (one host) or `addon_<type>_cluster` (multi-host; `etcd`, `minio`, `silo`,
 `rustfs`, `seaweedfs`, `redis`, `valkey`, `clickhouse`, `clickhouse-keeper`,
-`kafka`, `rabbitmq`, `rocketmq`, `k3s`, `vmcluster` and `vlcluster`). Declare entries in
-`group_vars/addon_<type>_<mode>/main.yml` and apply only that group:
+`kafka`, `rabbitmq`, `rocketmq`, `k3s`, `vmcluster` and `vlcluster`). Each
+group declares its add-ons as a `pgcli_addons` list in
+`group_vars/addon_<type>_<mode>/main.yml` — the same variable the scenario
+groups use, so add-on resources are configured the same way everywhere — and
+you apply only that group:
 
 A `k3s` group is the only k3s group and takes any number of hosts (one host
 makes a single-node embedded-etcd cluster — the group never deploys the SQLite
@@ -384,7 +387,7 @@ List any extra address peers are seen through — the SNAT source for NATed
 VM-to-VM traffic — in `addon_k3s_extra_tls_sans`.
 
 ```yaml
-addon_etcd_single_addons:
+pgcli_addons:
   - type: etcd
     state: present
     name: etcd1
@@ -413,11 +416,12 @@ reconciled. Dropping a site from the list does not delete
 it from the console, and certificate renewal stays manual
 (`pg addon safeline cert update`). SafeLine and K3s need rootful podman, so their
 add-on groups are always reconciled as root: when the host's deployment identity is rootless
-(for example a host that also belongs to an active scenario group), the
-add-on group's list still wins over the scenario group's `pgcli_addons` and
-the play prints a notice, runs the add-on commands as root (rootful podman),
-and keeps the stack in the deployment account's config (restoring the config's
-ownership to that account afterwards). See the
+(for example a host that also belongs to an active scenario group), the play
+prints a notice, runs the add-on commands as root (rootful podman), and keeps
+the stack in the deployment account's config (restoring the config's ownership
+to that account afterwards). As for every add-on group, keep scenario groups
+disabled while running these groups so each host resolves only one
+`pgcli_addons` list. See the
 [add-on reference](https://pgcli.pages.dev/docs/addon/)
 and [deploying add-ons with Ansible](https://pgcli.pages.dev/docs/ansible/addons/).
 

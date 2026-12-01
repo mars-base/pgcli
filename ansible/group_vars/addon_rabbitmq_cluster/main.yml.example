@@ -30,7 +30,7 @@ _addon_cluster_rabbitmq_tls_args: >-
 #   - "--management-port=15672"
 #   - "--config-option=vm_memory_high_watermark.absolute=512MiB"
 
-addon_rabbitmq_cluster_addons:
+pgcli_addons:
   - type: rabbitmq
     state: present
     name: rabbitmq-cluster

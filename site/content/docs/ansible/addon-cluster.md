@@ -61,21 +61,22 @@ cp group_vars/addon_etcd_cluster/main.yml.example \
 
 `main.yml` is gitignored; it holds the environment-specific values (the
 SeaweedFS metadata DSN, any explicit passwords). Each file declares its topology
-variables and one `addon_<group>_addons` list, so a reader sees everything that
-add-on needs in one place:
+variables and one `pgcli_addons` list — the same variable the scenario and
+standalone add-on groups use — so a reader sees everything that add-on needs in
+one place:
 
 ```yaml
 _addon_cluster_etcd_hosts: "{{ groups['addon_etcd_cluster'] }}"
 _addon_cluster_etcd_index: "{{ _addon_cluster_etcd_hosts.index(inventory_hostname) | int }}"
 
-addon_etcd_cluster_addons:
+pgcli_addons:
   - type: etcd
     state: present
     name: "etcd-{{ (_addon_cluster_etcd_index | int) + 1 }}"
 ```
 
-The type name uses `-` replaced by `_` in group and variable names:
-`addon_clickhouse_keeper_cluster_addons` targets clickhouse-keeper.
+The type name uses `-` replaced by `_` in group names:
+`addon_clickhouse_keeper_cluster` targets clickhouse-keeper.
 
 Each list entry follows the fields documented on [Add-ons](./addons/); `state`
 is set directly on each entry:
@@ -98,15 +99,12 @@ _addon_type: "{{ _addon_kind | regex_replace('_(single|cluster)$', '') }}"
 _addon_mode: >-
   {{ 'cluster' if _addon_kind is match('.*_cluster$')
      else ('single' if _addon_kind is match('.*_single$') else '') }}
-pgcli_addons: >-
-  {{ lookup('vars', 'addon_' ~ _addon_kind ~ '_addons', default=[])
-     if _addon_group | length > 0 else [] }}
 ```
 
-`--limit addon_etcd_cluster` expands `pgcli_addons` to
-`addon_etcd_cluster_addons` on those three hosts; without an add-on limit the
-list is empty, so the play is a no-op. `apply.yaml` rejects wildcards,
-comma-separated lists and `addon_<type>` names without a mode suffix.
+`--limit addon_etcd_cluster` scopes the run to those three hosts, and each host
+reconciles the `pgcli_addons` list declared in its own group. `apply.yaml`
+rejects wildcards, comma-separated lists and `addon_<type>` names without a
+mode suffix.
 
 ## Shared material
 

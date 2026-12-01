@@ -14,7 +14,7 @@ addon_vlcluster_single_params: []
 #   - "--storage-port=9432"
 #   - "--retention=30d"
 
-addon_vlcluster_single_addons:
+pgcli_addons:
   - type: vlcluster
     state: present
     name: vlc1

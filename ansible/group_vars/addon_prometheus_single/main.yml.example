@@ -42,7 +42,7 @@ addon_prometheus_single_conf: ""
 #     scrape_interval: 15s
 #   scrape_configs: []
 
-addon_prometheus_single_addons:
+pgcli_addons:
   - type: prometheus
     state: present
     name: prom1

@@ -41,7 +41,7 @@ addon_haproxy_single_conf: |
       bind 0.0.0.0:7001
       http-request return status 200 content-type text/plain lf-string "haproxy custom proxy alive\n"
 
-addon_haproxy_single_addons:
+pgcli_addons:
   - type: haproxy
     state: present
     name: lb1

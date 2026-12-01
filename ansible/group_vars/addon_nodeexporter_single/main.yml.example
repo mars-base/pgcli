@@ -12,7 +12,7 @@ addon_nodeexporter_single_params: []
 #   - "--listen=127.0.0.1"
 #   - "--extra-arg=--collector.systemd"
 
-addon_nodeexporter_single_addons:
+pgcli_addons:
   - type: nodeexporter
     state: present
     name: ne1

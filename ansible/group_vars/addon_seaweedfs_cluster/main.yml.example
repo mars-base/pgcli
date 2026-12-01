@@ -34,7 +34,7 @@ _addon_cluster_seaweedfs_peer_args: >-
 #   - "--replication=001"
 #   - "--port=8400"                # must match the peer port above
 
-addon_seaweedfs_cluster_addons:
+pgcli_addons:
   - type: seaweedfs
     state: present
     name: seaweedfs-cluster

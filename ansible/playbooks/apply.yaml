@@ -193,7 +193,7 @@
     {{ pgcli_deploy_env | combine({'PGCLI_DOWNLOAD_MIRROR': pgcli_download_mirror | default('')}) }}
   vars:
     _redis_cluster_addons: >-
-      {{ addon_redis_cluster_addons | default([], true)
+      {{ pgcli_addons | default([], true)
          | selectattr('type', 'equalto', 'redis') | list }}
     _redis_cluster_addon: >-
       {{ _redis_cluster_addons[0] if _redis_cluster_addons | length > 0 else {} }}
@@ -358,7 +358,7 @@
     {{ pgcli_deploy_env | combine({'PGCLI_DOWNLOAD_MIRROR': pgcli_download_mirror | default('')}) }}
   vars:
     _valkey_cluster_addons: >-
-      {{ addon_valkey_cluster_addons | default([], true)
+      {{ pgcli_addons | default([], true)
          | selectattr('type', 'equalto', 'valkey') | list }}
     _valkey_cluster_addon: >-
       {{ _valkey_cluster_addons[0] if _valkey_cluster_addons | length > 0 else {} }}
@@ -596,8 +596,7 @@
   become: true
   become_user: root
   vars:
-    _addon_k3s_entries: >-
-      {{ lookup('vars', 'addon_' ~ _addon_kind ~ '_addons', default=[]) }}
+    _addon_k3s_entries: "{{ pgcli_addons | default([], true) }}"
     _addon_k3s_name: "{{ _addon_k3s_entries | map(attribute='name', default='k3s') | first }}"
     _addon_k3s_state: "{{ _addon_k3s_entries | map(attribute='state', default='present') | first | default('present') }}"
     _addon_k3s_expected_servers: "{{ _addon_k3s_server_hosts | length }}"

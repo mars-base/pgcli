@@ -14,7 +14,7 @@ addon_garage_single_params: []
 #   - "--drive=/mnt/d1/garage"
 #   - "--tls"
 
-addon_garage_single_addons:
+pgcli_addons:
   - type: garage
     state: present
     name: garage1

@@ -27,7 +27,7 @@ _addon_cluster_silo_endpoint_args: >-
 # Member endpoints come from the group; listen and API/console ports are
 # already set below. Add other flags to each entry's params as needed.
 
-addon_silo_cluster_addons:
+pgcli_addons:
   - type: silo
     state: present
     name: silo-cluster

@@ -29,7 +29,7 @@ _addon_cluster_minio_endpoint_args: >-
 # Member endpoints come from _addon_cluster_minio_endpoint_args; keep the
 # API port in sync if you override it in the params below.
 
-addon_minio_cluster_addons:
+pgcli_addons:
   - type: minio
     state: present
     name: minio-cluster

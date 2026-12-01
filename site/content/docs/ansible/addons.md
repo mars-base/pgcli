@@ -4,10 +4,10 @@ description: "Configure addon_<type>_<mode> groups — install and remove top-le
 weight: 40
 ---
 
-Add-ons are declared as `addon_<group>_addons` lists in
-`group_vars/addon_<type>_<mode>/main.yml`. `group_vars/all` reads the list of
-the group named by `--limit` into `pgcli_addons`, so one run selects one
-add-on group:
+Add-ons are declared as a `pgcli_addons` list in `group_vars/<group>/main.yml`
+— the same variable the scenario groups (observable, ha_etcd, S3, …) use, so
+add-on resources are described the same way everywhere. `--limit` selects
+which group's hosts reconcile their list:
 
 ```bash
 uv run ansible-playbook playbooks/apply.yaml \
@@ -17,8 +17,7 @@ uv run ansible-playbook playbooks/apply.yaml \
 The repository ships one group per add-on type and installation form:
 `addon_<type>_single` (one host) and `addon_<type>_cluster` (three or four
 hosts). See [Add-on clusters](./addon-cluster/) for the cluster form. The
-`ha_etcd` and S3 groups define `pgcli_addons` directly and keep working the
-same way. `type` takes any add-on accepted by `pg addon install` — see the
+`ha_etcd` and S3 groups use the same `pgcli_addons` variable. `type` takes any add-on accepted by `pg addon install` — see the
 [add-on reference](../../addon/) for the full list (pgbouncer, pgdog, etcd,
 haproxy, minio/silo/rustfs, redis/valkey, nginx, prometheus, kafka, and so on).
 
@@ -56,7 +55,7 @@ can use different ports, data directories, memory limits, and so on. Per-entry
 `args` is still appended after the resolved params.
 
 ```yaml
-addon_redis_single_addons:
+pgcli_addons:
   - type: redis
     name: cache
     state: present
@@ -82,7 +81,8 @@ Entry names must be unique per type; each instance is stored under
 list, repeat any shared flags in each entry (or use YAML anchors). The variable
 name is `addon_<group>_params`, where `<group>` is the selected inventory group
 (for example `addon_redis_single_params` or `addon_clickhouse_keeper_cluster_params`).
-Groups that define `pgcli_addons` directly fall back to `addon_<type>_params`.
+A run that is not limited to an `addon_*` group (for example a scenario group)
+falls back to `addon_<type>_params`.
 
 ## Inline config files
 
@@ -101,7 +101,7 @@ addon_haproxy_single_conf: |
       timeout server 30m
   # ... frontend/backend ...
 
-addon_haproxy_single_addons:
+pgcli_addons:
   - type: haproxy
     name: lb1
     state: present
@@ -127,7 +127,7 @@ addon_privoxy_single_conf: |
   permit-access 172.16.0.0/12
   permit-access 192.168.0.0/16
 
-addon_privoxy_single_addons:
+pgcli_addons:
   - type: privoxy
     name: privoxy1
     state: present
@@ -209,16 +209,16 @@ the product flags; the S3 and HA groups are covered in their own pages here.
 add-on in its group list:
 
 ```yaml
-addon_nodeexporter_single_addons:
+pgcli_addons:
   - type: nodeexporter
     name: ne1
     state: present
 ```
 
-`--limit addon_nodeexporter_single` makes `group_vars/all` read that list into
-`pgcli_addons` for the single host in the group.
+`--limit addon_nodeexporter_single` applies that group's `pgcli_addons` list
+to the single host in the group.
 
-Groups that set `pgcli_addons` directly use the same entry format.
+The scenario groups use the same entry format.
 `group_vars/ha_etcd/main.yml.example` builds one etcd member per host:
 
 ```yaml
@@ -248,7 +248,7 @@ addon_pgbouncer_single_instances:
     host: "{{ inventory_hostname }}"
     state: started
 
-addon_pgbouncer_single_addons:
+pgcli_addons:
   - type: pgbouncer
     instance: your_pg_ins01
     state: present
@@ -267,15 +267,15 @@ behind `addon_pgbouncer_single_remote_dsn`: leave it empty to pool the local
 `your_pg_ins01` instance, or set it to skip the instance and pool that server:
 
 ```yaml
-addon_pgbouncer_single_addons:
+pgcli_addons:
   - type: pgbouncer
     pg_name: remote-proj01
     dsn: postgres://admin:secret@db.example.com:5432/proj01
     state: present
 ```
 
-pgexporter is declared the same way in `addon_pgexporter_single_addons`, but
-uses `name` instead of `pg_name`. A local (no `dsn`) entry can pin the
+pgexporter is declared the same way in the pgexporter group's `pgcli_addons`,
+but uses `name` instead of `pg_name`. A local (no `dsn`) entry can pin the
 monitor-role password with `--monitor-password-file FILE` (or
 `--monitor-password VALUE`) in `params`, so a standby's dial-as-is `dsn` entry
 can reuse the same credential without a post-install fetch. The role sets
@@ -288,9 +288,9 @@ pgdog has no `--dsn` flag; pass `--backend NAME=HOST:PORT:DB` and
 
 ## Multiple entries
 
-Every group list is a YAML list; each item is reconciled in order. The redis
-example above declares two instances of the same type. Groups that set
-`pgcli_addons` directly (for example `ha_etcd`) can also mix types in one list:
+Every group's `pgcli_addons` is a YAML list; each item is reconciled in order.
+The redis example above declares two instances of the same type. One list can
+also mix types:
 
 ```yaml
 pgcli_addons:
@@ -319,7 +319,7 @@ Every run reconciles them against the console. A site's identity is its
   `cc`, `protect` and `bot`, by contrast, are reconciled on every run.
 
 ```yaml
-addon_safeline_single_addons:
+pgcli_addons:
   - type: safeline
     name: safeline1
     state: present
@@ -374,7 +374,7 @@ uv run ansible-playbook playbooks/apply.yaml --limit addon_nginx_single --tags a
 # Reconcile one cluster group
 uv run ansible-playbook playbooks/apply.yaml --limit addon_etcd_cluster --tags addon
 
-# The shared etcd DCS group, which defines pgcli_addons directly
+# The shared etcd DCS group
 uv run ansible-playbook playbooks/apply.yaml --tags addon --limit ha_etcd
 ```
 
@@ -386,9 +386,9 @@ uv run ansible-playbook playbooks/apply.yaml --tags addon --limit ha_etcd
   <pg_name>` for remote pgbouncer/postgrest, or `-i <instance>`; data is
   deleted by default, and `clean_data: false` keeps it where the add-on
   supports that. The etcd remove path always deletes its data directory.
-- Running `--tags addon` without an `addon_*` limit leaves `pgcli_addons`
-  empty for the add-on groups, so the run is a no-op there; groups that define
-  `pgcli_addons` directly (ha_etcd, S3) still reconcile.
+- The add-on play reconciles the `pgcli_addons` list each host resolves from
+  its groups. Scope a run with `--limit`; hosts whose groups are not active in
+  the inventory keep the empty default and are a no-op.
 
 ## etcd lifecycle
 

@@ -24,7 +24,7 @@ addon_influx2tsdb_single_params:
 #   - "--pool-size=10"
 #   - "--verbose"
 
-addon_influx2tsdb_single_addons:
+pgcli_addons:
   - type: influx2tsdb
     state: present
     name: i2t1

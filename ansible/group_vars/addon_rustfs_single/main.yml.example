@@ -14,7 +14,7 @@ addon_rustfs_single_params: []
 #   - "--root-user=admin"
 #   - "--tls"
 
-addon_rustfs_single_addons:
+pgcli_addons:
   - type: rustfs
     state: present
     name: rustfs1

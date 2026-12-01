@@ -27,7 +27,7 @@ addon_nginx_single_conf: ""
 #     }
 #   }
 
-addon_nginx_single_addons:
+pgcli_addons:
   - type: nginx
     state: present
     name: nginx1

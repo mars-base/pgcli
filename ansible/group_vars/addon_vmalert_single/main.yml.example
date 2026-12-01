@@ -13,7 +13,7 @@ addon_vmalert_single_params: []
 #   - "--remote-write-url=http://10.0.0.5:8428"
 #   - "--external-label=env=prod"
 
-addon_vmalert_single_addons:
+pgcli_addons:
   - type: vmalert
     state: present
     name: vmalert1

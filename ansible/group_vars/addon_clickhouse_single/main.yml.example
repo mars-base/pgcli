@@ -14,7 +14,7 @@ addon_clickhouse_single_params: []
 #   - "--config-option=max_server_memory_usage=2147483648"
 #   - "--listen=127.0.0.1"
 
-addon_clickhouse_single_addons:
+pgcli_addons:
   - type: clickhouse
     state: present
     name: ch1

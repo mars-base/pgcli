@@ -14,7 +14,7 @@ addon_influxdb_single_params: []
 #   - "--admin-user=admin"
 #   - "--config-option=reporting-disabled=true"
 
-addon_influxdb_single_addons:
+pgcli_addons:
   - type: influxdb
     state: present
     name: influx1

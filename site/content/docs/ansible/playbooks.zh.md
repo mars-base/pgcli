@@ -43,10 +43,11 @@ uv run ansible-playbook playbooks/ping.yaml --limit crosshost
 `serial: 1` 是刻意的：首台主机先安装插件或 bootstrap etcd，下一台再加入；
 跨机副本也要求主库先存在。
 
-插件用 `--limit addon_<type>_<single|cluster>` 选择；`group_vars/all` 会把该分组的
-`addon_<kind>_addons` 列表读入 `pgcli_addons`。以 `addon_` 开头但不是“存在且带模式
+插件用 `--limit addon_<type>_<single|cluster>` 选择；每台主机收敛自己分组
+`group_vars` 中声明的 `pgcli_addons` 列表。以 `addon_` 开头但不是“存在且带模式
 后缀的精确分组名”的 limit 会在校验 play 失败；不存在的分组会在 Ansible 匹配
-limit 的阶段报错。不带这类 limit 时列表为空，插件 play 是 no-op。
+limit 的阶段报错。不属于任何声明 `pgcli_addons` 的分组的主机保留空默认值，是
+no-op。
 
 Redis 与 Valkey 组建 play 在所有成员都存在之后运行（插件 play 是 serial）。各自
 只在 `--limit addon_<type>_cluster` 且条目为 present 时才生效：等待所有成员应答，

@@ -17,7 +17,7 @@ _addon_cluster_redis_password: ""
 #   - "--maxmemory-policy=allkeys-lru"
 #   - "--aof"
 
-addon_redis_cluster_addons:
+pgcli_addons:
   - type: redis
     state: present
     name: redis-cluster

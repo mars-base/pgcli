@@ -14,7 +14,7 @@ addon_rabbitmq_single_params: []
 #   - "--admin-user=admin"
 #   - "--tls"
 
-addon_rabbitmq_single_addons:
+pgcli_addons:
   - type: rabbitmq
     state: present
     name: rmq1

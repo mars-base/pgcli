@@ -32,7 +32,7 @@ addon_privoxy_single_conf: ""
 #   permit-access 172.16.0.0/12
 #   permit-access 192.168.0.0/16
 
-addon_privoxy_single_addons:
+pgcli_addons:
   - type: privoxy
     state: present
     name: privoxy1

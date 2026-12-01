@@ -4,9 +4,7 @@
 # add-on group is safeline or k3s, run its commands as root even if this
 # host's deployment identity is rootless (for example a host that also belongs
 # to an active scenario group), while the stack stays in the deployment
-# account's pgcli config. A scenario group's own pgcli_addons list would
-# otherwise shadow the --limit selection, so the add-on group list is selected
-# explicitly.
+# account's pgcli config.
 - name: Note whether the add-on overrides the deployment identity
   ansible.builtin.set_fact:
     _addon_rootful_required: >-
@@ -14,11 +12,6 @@
     _addon_rootful_deploy_user: "{{ pgcli_deploy_user }}"
     _addon_rootful_deploy_home: "{{ pgcli_deploy_home }}"
     _addon_rootful_config_path: "{{ pgcli_config_path }}"
-
-- name: Select the rootful add-on group over scenario-group add-on lists
-  ansible.builtin.set_fact:
-    pgcli_addons: "{{ lookup('vars', 'addon_' ~ _addon_kind ~ '_addons', default=[]) }}"
-  when: _addon_type in ['safeline', 'k3s']
 
 - name: Run the add-on with rootful privileges
   ansible.builtin.set_fact:

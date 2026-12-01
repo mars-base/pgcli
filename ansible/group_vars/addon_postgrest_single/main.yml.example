@@ -32,7 +32,7 @@ addon_postgrest_single_params:
 #   - "--listen=127.0.0.1"
 #   - "--jwt-secret=<secret>"
 
-addon_postgrest_single_addons: >-
+pgcli_addons: >-
   {{ [{'type': 'postgrest', 'state': 'present',
        'pg_name': addon_postgrest_single_pg_name,
        'dsn': addon_postgrest_single_remote_dsn}]

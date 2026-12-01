@@ -22,7 +22,7 @@ addon_juicefs_single_params:
 #   - "--install-dir=/usr/local/bin"
 #   - "--no-mount"
 
-addon_juicefs_single_addons:
+pgcli_addons:
   - type: juicefs
     state: present
     name: juicefs1

@@ -11,8 +11,8 @@ monitoring stack. The live variables are in `main.yml` (gitignored);
 | `node3` | cross-host read-only replica `pg_primary_ro1`, `nodeexporter`, `pgexporter` |
 | `node4` | `nodeexporter`, `prometheus`, `alertmanager`, `grafana`, `alertmanager-webhook` daemon |
 
-`pgcli_addons` is declared at group level here rather than in the `addon_*`
-groups, so one run deploys the whole scenario:
+`pgcli_addons` is declared in this group's `main.yml` — the same variable the
+`addon_*` testing groups use — so one run deploys the whole scenario:
 
 ```bash
 cd ansible

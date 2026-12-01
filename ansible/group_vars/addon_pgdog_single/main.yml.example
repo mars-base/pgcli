@@ -41,7 +41,7 @@ addon_pgdog_single_params: >-
 #   - "--workers=4"
 #   - "--default-pool-size=10"
 
-addon_pgdog_single_addons:
+pgcli_addons:
   - type: pgdog
     state: present
     name: pgdog1

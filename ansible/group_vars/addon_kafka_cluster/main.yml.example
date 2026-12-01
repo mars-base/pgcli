@@ -29,7 +29,7 @@ _addon_cluster_kafka_tls_args: >-
 #   - "--config-option=num.partitions=3"
 #   - "--config-option=log.retention.hours=168"
 
-addon_kafka_cluster_addons:
+pgcli_addons:
   - type: kafka
     state: present
     name: kafka-cluster

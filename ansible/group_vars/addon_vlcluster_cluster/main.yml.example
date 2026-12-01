@@ -19,7 +19,7 @@ _addon_cluster_vlcluster_storage_args: >-
 #   - "--select-port=9431"
 #   - "--storage-port=9432"
 
-addon_vlcluster_cluster_addons:
+pgcli_addons:
   - type: vlcluster
     state: present
     name: vlcluster-cluster

@@ -13,7 +13,7 @@ addon_seaweedfs_single_params: []
 #   - "--root-user=admin"
 #   - "--tls"
 
-addon_seaweedfs_single_addons:
+pgcli_addons:
   - type: seaweedfs
     state: present
     name: seaweed1

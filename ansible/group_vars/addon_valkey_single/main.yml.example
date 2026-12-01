@@ -21,7 +21,7 @@ addon_valkey_single_params: []
 #   - "--aof"
 #   - "--appendfsync=everysec"
 
-addon_valkey_single_addons:
+pgcli_addons:
   - type: valkey
     state: present
     name: cache

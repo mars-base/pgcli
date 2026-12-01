@@ -46,12 +46,12 @@ whatever the selected hosts declare in `group_vars/`.
 etcd, then the next host joins; cross-host replicas need their primary to
 exist first.
 
-Add-ons are selected with `--limit addon_<type>_<single|cluster>`;
-`group_vars/all` reads that group's `addon_<kind>_addons` list into
-`pgcli_addons`. A limit that starts with `addon_` but is not one exact
-existing group with a mode suffix fails the validation play, and a group name
-that does not exist fails while Ansible matches the limit. Without such a
-limit the list is empty and the add-on play is a no-op.
+Add-ons are selected with `--limit addon_<type>_<single|cluster>`; each host
+reconciles the `pgcli_addons` list declared in its own group's `group_vars`. A
+limit that starts with `addon_` but is not one exact existing group with a mode
+suffix fails the validation play, and a group name that does not exist fails
+while Ansible matches the limit. Hosts outside any group that declares
+`pgcli_addons` keep the empty default and are a no-op.
 
 The Redis and Valkey assembly plays run after all members exist (the add-on
 play is serial). Each only acts when `--limit addon_<type>_cluster` selects

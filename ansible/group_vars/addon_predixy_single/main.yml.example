@@ -15,7 +15,7 @@ addon_predixy_single_params:
 #   - "--workers=4"
 #   - "--listen=127.0.0.1"
 
-addon_predixy_single_addons:
+pgcli_addons:
   - type: predixy
     state: present
     name: predixy1
