@@ -99,9 +99,19 @@ detect_arch() {
 }
 
 latest_version() {
-    curl -fsSL --connect-timeout 10 --max-time 30 \
-        "https://api.github.com/repos/${REPO}/releases/latest" \
-        | grep '"tag_name"' | sed -E 's/.*"([^"]+)".*/\1/'
+    # Resolve via the web redirect instead of api.github.com so shared NAT/proxy
+    # IPs do not trip the 60 req/hr unauthenticated GitHub API rate limit.
+    local url tag
+    url="$(curl -fsSLI --connect-timeout 10 --max-time 30 \
+        -o /dev/null -w '%{url_effective}' \
+        "https://github.com/${REPO}/releases/latest")" || return 1
+    case "$url" in
+        */releases/tag/*)
+            tag="${url##*/releases/tag/}"
+            printf '%s\n' "${tag%%\?*}"
+            ;;
+        *) return 1 ;;
+    esac
 }
 
 install_binary() {
@@ -584,7 +594,7 @@ main() {
     elif [ -n "$VERSION_ARG" ]; then
         version="$VERSION_ARG"
     else
-        version="$(latest_version)"
+        version="$(latest_version)" || true
         if [ -z "$version" ]; then
             die "Could not determine latest version. Usage: install.sh [VERSION]"
         fi
