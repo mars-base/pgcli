@@ -19,19 +19,25 @@ addon_pgexporter_single_instances: >-
   {{ [] if addon_pgexporter_single_remote_dsn | length > 0 else
      [{'name': 'your_pg_ins01', 'host': inventory_hostname, 'state': 'started',
        'extensions': ['pg_stat_statements']}] }}
-addon_pgexporter_single_params: >-
-  {{ [] if addon_pgexporter_single_remote_dsn | length > 0 else ['--pg-name', 'your_pg_ins01'] }}
-
-# Additional flags, for example:
+# Additional `params`, for example:
 #   - "--port=9630"
 #   - "--listen=127.0.0.1"
 #   - "--monitor-user=pgexporter"
+#   # --monitor-password must stay two list items: only the exact element is
+#   # detected, which turns on no_log for the tasks carrying the secret.
+#   - "--monitor-password"
+#   - "<secret>"
+#   - "--monitor-password-file=/srv/secrets/pgexporter.pw"
 #   - "--config-file=/etc/pgexporter/custom.yml"
+#   - "--extra-arg"
+#   - "--auto-discovery=false"             # extra pg_exporter flag, appended last (repeatable)
+#   - "--force"                            # recreate to apply changed port/listen/extra-args
 
 pgcli_addons: >-
   {{ [{'type': 'pgexporter', 'state': 'present', 'name': 'pgex1',
        'dsn': addon_pgexporter_single_remote_dsn}]
      if addon_pgexporter_single_remote_dsn | length > 0 else
-     [{'type': 'pgexporter', 'state': 'present', 'name': 'pgex1'}] }}
+     [{'type': 'pgexporter', 'state': 'present', 'name': 'pgex1',
+       'params': ['--pg-name', 'your_pg_ins01']}] }}
 
 

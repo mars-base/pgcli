@@ -5,14 +5,15 @@
 
 # Single-node test group for the gitea add-on.
 
-# Default flags for gitea entries that do not set their own params.
-addon_gitea_single_params: []
 # Example:
 #   - "--data-dir=/data/pg/addon/gitea/gitea1"
 #   - "--ssh-port=2222"
 #   - "--admin-user=gitea"
 #   - "--allow-registration"
 #   - "--listen=127.0.0.1"
+#   - "--port=3080"                         # explicit web port
+#   - "--password=<your-password>"          # web login; applied only on first install
+#   - "--force"                             # recreate to apply changed ports/credentials
 
 pgcli_addons:
   - type: gitea

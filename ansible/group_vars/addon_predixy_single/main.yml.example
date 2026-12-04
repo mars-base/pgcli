@@ -4,20 +4,22 @@
 #   uv run ansible-playbook playbooks/apply.yaml --limit addon_predixy_single --tags addon
 
 # Single-node test group for the predixy add-on.
-addon_predixy_single_params:
-  - "--backend"
-  - "127.0.0.1:6379"
-  - "--password"
-  - "<secret>"
-
 # Additional flags, for example:
+#   - "--backend=127.0.0.1:6379,127.0.0.1:6380,127.0.0.1:6381"   # full cluster node list (required)
+#   - "--password=<cluster-requirepass>"    # required; also the proxy's client AUTH password
 #   - "--port=7617"
 #   - "--workers=4"
 #   - "--listen=127.0.0.1"
+#   - "--force"                             # recreate to apply a changed backend list/password
 
 pgcli_addons:
   - type: predixy
     state: present
     name: predixy1
+    params:
+      - "--backend"
+      - "127.0.0.1:6379"
+      - "--password"
+      - "<secret>"
 
 

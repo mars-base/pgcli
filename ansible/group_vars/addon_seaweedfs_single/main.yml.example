@@ -5,13 +5,21 @@
 
 # Single-node test group for the seaweedfs add-on.
 
-# Default flags for seaweedfs entries that do not set their own params.
-addon_seaweedfs_single_params: []
 # Example:
 #   - "--data-dir=/data/pg/addon/seaweedfs/seaweed1"
-#   - "--port=8400"
-#   - "--root-user=admin"
-#   - "--tls"
+#   - "--drive=/mnt/sw-disk1"                       # repeatable, one dir per disk; replaces --data-dir
+#   - "--port=8400"                                 # master anchor; volume/filer/s3 take the next three
+#   - "--listen=0.0.0.0"                            # expose the S3 gateway (default 127.0.0.1)
+#   - "--root-user=admin"                           # S3 access key
+#   - "--root-password=<secret>"                    # S3 secret key; generated on single-node installs
+#   - "--bucket=seaweed-store"                      # seeded at install (default = instance name)
+#   - "--tls"                                       # self-signed; the S3 port serves HTTPS only
+#   - "--tls-cert=/etc/ssl/seaweedfs.crt"           # bring your own cert pair instead
+#   - "--tls-key=/etc/ssl/seaweedfs.key"
+#   - "--cluster=c1"                                # cluster mode; shared creds + --dsn required
+#   - "--advertise-host=10.0.0.11"                  # address peers dial (cluster only)
+#   - "--replication=001"                           # placement: X remote copies, Y racks, Z DCs
+#   - "--peer=10.0.0.11:8400"                       # repeatable; full Raft peer list (cluster only)
 
 pgcli_addons:
   - type: seaweedfs

@@ -20,23 +20,22 @@ addon_postgrest_single_instances: >-
   {{ [] if addon_postgrest_single_remote_dsn | length > 0 else
      [{'name': 'your_pg_ins01', 'host': inventory_hostname, 'state': 'started',
        'extensions': ['pg_stat_statements']}] }}
-addon_postgrest_single_params:
-  - "--schema"
-  - "api"
-  - "--anon-role"
-  - "web_anon"
-
-# Additional flags, for example:
+# Additional `params`, for example:
+#   - "--schema=api"
+#   - "--anon-role=web_anon"
 #   - "--db-pool=10"
 #   - "--port=3000"
 #   - "--listen=127.0.0.1"
 #   - "--jwt-secret=<secret>"
+#   - "--force"                            # recreate to apply changed flags
 
 pgcli_addons: >-
   {{ [{'type': 'postgrest', 'state': 'present',
        'pg_name': addon_postgrest_single_pg_name,
-       'dsn': addon_postgrest_single_remote_dsn}]
+       'dsn': addon_postgrest_single_remote_dsn,
+       'params': ['--schema', 'api', '--anon-role', 'web_anon']}]
      if addon_postgrest_single_remote_dsn | length > 0 else
-     [{'type': 'postgrest', 'state': 'present', 'instance': 'your_pg_ins01'}] }}
+     [{'type': 'postgrest', 'state': 'present', 'instance': 'your_pg_ins01',
+       'params': ['--schema', 'api', '--anon-role', 'web_anon']}] }}
 
 

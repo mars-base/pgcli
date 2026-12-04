@@ -5,14 +5,21 @@
 
 # Single-node test group for the vmcluster add-on.
 
-# Default flags for vmcluster entries that do not set their own params.
-addon_vmcluster_single_params: []
 # Example:
 #   - "--data-dir=/data/pg/addon/vmcluster/vmc1"
+#   - "--roles=insert,select,storage"            # subset per host for cross-host distribution
+#   - "--storage-node=10.0.0.1:8483:8484"        # repeatable; host:insertPort:selectPort of every vmstorage
 #   - "--insert-port=8480"
 #   - "--select-port=8481"
 #   - "--storage-port=8482"
+#   - "--internal-insert-port=8483"              # vmstorage TCP port vminsert dials
+#   - "--internal-select-port=8484"              # vmstorage TCP port vmselect dials
+#   - "--listen=127.0.0.1"                       # the cluster APIs have no authentication
 #   - "--retention-months=6"
+#   - "--replication-factor=2"                   # copies of each write across vmstorage nodes
+#   - "--insert-extra-arg=-memory.allowedPercent=80"            # repeatable; raw vminsert flag
+#   - "--select-extra-arg=-search.maxUniqueTimeseries=1000000"  # repeatable; raw vmselect flag
+#   - "--storage-extra-arg=-memory.allowedPercent=80"           # repeatable; raw vmstorage flag
 
 pgcli_addons:
   - type: vmcluster

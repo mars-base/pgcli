@@ -8,18 +8,24 @@
 
 # Single-node test group for the valkey add-on (the BSD-3 fork of Redis).
 
-# Shared flags for entries that do not set their own params.
-addon_valkey_single_params: []
-# Per-entry params replace addon_valkey_single_params for that instance.
-
 # Example:
+#   - "--version=9"                  # major 7, 8 or 9; 9 is the default
 #   - "--data-dir=/data/pg/addon/valkey/vcache"
 #   - "--port=6380"
+#   - "--listen=127.0.0.1"           # default 0.0.0.0; requirepass is then the only gate
 #   - "--maxmemory=256mb"
 #   - "--password=<your-password>"   # otherwise a password is generated and printed
 #   - "--maxmemory-policy=allkeys-lru"
 #   - "--aof"
 #   - "--appendfsync=everysec"
+#   - "--save=900 1 300 10"          # RDB snapshot schedule; "no" disables snapshots
+#   - "--io-threads=4"               # network I/O threads (keep <= 4)
+#   - "--replica-of=vcache"          # read-only replica of a local valkey instance
+#   - "--replica-of-host=10.0.0.7"   # cross-host replica: master address...
+#   - "--replica-of-port=6380"       # ...and port (pair with --password)
+#   - "--cluster=app"                # native-cluster member; same value = same cluster
+#   - "--cluster-replicas=1"         # followers per master for the assemble step
+#   - "--advertise-host=10.0.0.11"   # peer-visible address (cross-host cluster only)
 
 pgcli_addons:
   - type: valkey

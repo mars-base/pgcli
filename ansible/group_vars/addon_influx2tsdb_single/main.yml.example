@@ -14,19 +14,19 @@ addon_influx2tsdb_single_instances:
     state: started
     extensions:
       - timescaledb
-addon_influx2tsdb_single_params:
-  - "--pg-name"
-  - "tsdb"
-
 # Additional flags, for example:
 #   - "--database=metrics"
 #   - "--port=8087"
 #   - "--pool-size=10"
 #   - "--verbose"
+#   - "--version=1.3.2"
 
 pgcli_addons:
   - type: influx2tsdb
     state: present
     name: i2t1
+    params:
+      - "--pg-name"
+      - "tsdb"
 
 

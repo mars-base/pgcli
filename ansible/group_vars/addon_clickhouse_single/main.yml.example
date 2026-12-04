@@ -5,14 +5,16 @@
 
 # Single-node test group for the clickhouse add-on.
 
-# Default flags for clickhouse entries that do not set their own params.
-addon_clickhouse_single_params: []
 # Example:
 #   - "--data-dir=/data/pg/addon/clickhouse/ch1"
 #   - "--http-port=8123"
 #   - "--tcp-port=9000"
 #   - "--config-option=max_server_memory_usage=2147483648"
 #   - "--listen=127.0.0.1"
+#   - "--version=26.8.36.3"                 # upstream image tag
+#   - "--admin-user=admin"
+#   - "--admin-password=<your-password>"    # otherwise generated and stored in pg.yaml
+#   - "--force"                             # recreate, keeping data/password/settings
 
 pgcli_addons:
   - type: clickhouse

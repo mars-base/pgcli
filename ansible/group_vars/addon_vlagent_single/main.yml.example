@@ -4,19 +4,22 @@
 #   uv run ansible-playbook playbooks/apply.yaml --limit addon_vlagent_single --tags addon
 
 # Single-node test group for the vlagent add-on.
-addon_vlagent_single_params:
-  - "--remote-write-url"
-  - "http://127.0.0.1:9428/insert/native"
-
 # Additional flags, for example:
-#   - "--log-path=/var/log/app"
-#   - "--include=*.log"
-#   - "--exclude=*.gz"
+#   - "--remote-write-url=http://127.0.0.1:9428/insert/native"   # repeatable; must end with /insert/native
+#   - "--log-path=/var/log/app"          # repeatable; bind-mounted read-only at the same path
+#   - "--include=*.log"                  # glob, not regex
+#   - "--exclude=*.gz"                   # positionally paired with --include
 #   - "--port=9429"
+#   - "--listen=127.0.0.1"               # default 0.0.0.0; the ingest port has no auth
+#   - "--data-dir=/data/pg/addon/vlagent/va1"
+#   - "--extra-arg=-fileCollector.refreshInterval=5s"   # repeatable; raw vlagent flag, appended last
 
 pgcli_addons:
   - type: vlagent
     state: present
     name: va1
+    params:
+      - "--remote-write-url"
+      - "http://127.0.0.1:9428/insert/native"
 
 

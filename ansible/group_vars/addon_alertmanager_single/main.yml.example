@@ -5,9 +5,7 @@
 
 # Single-node test group for the alertmanager add-on.
 
-# Default flags for alertmanager entries that do not set their own params.
-addon_alertmanager_single_params: []
-# Example:
+# `params` lists the complete install flags, for example:
 #   - "--data-dir=/data/pg/addon/alertmanager/am1"
 #   - "--webhook-url"
 #   - "http://10.0.0.5:5001/"                # full URL; one web.hook receiver target
@@ -16,20 +14,23 @@ addon_alertmanager_single_params: []
 #   # - "http://10.0.0.6:5001/"
 #   - "--listen"
 #   - "127.0.0.1"                            # default 0.0.0.0; no auth, silences are dangerous
+#   - "--port=9093"                          # explicit web port; default auto from 9093
+#   - "--conf-file=/etc/alertmanager/my.yml" # your own alertmanager.yml; mutually exclusive with --webhook-url
+#   - "--force"                              # recreate even when running (apply changed --port/--listen)
 #
 # Prometheus forwards alerts here via --alertmanager-url (see
 # addon_prometheus_single). --conf-file replaces the rendered alertmanager.yml
 # and is mutually exclusive with --webhook-url. Changed params apply to an
 # already-installed add-on only when the entry sets force: true.
 #
-# Inline config file, written under <pgcli config dir>/addons/ and
-# passed as --conf-file (mutually exclusive with its rendered-config flags).
-addon_alertmanager_single_conf: ""
-# Example:
-#   route:
-#     receiver: noop
-#   receivers:
-#     - name: noop
+# Inline alertmanager.yml: set `conf:` on an entry to write it under
+# <pgcli config dir>/addons/ and pass --conf-file (mutually exclusive with
+# the --webhook-url param). Example:
+#   conf: |
+#     route:
+#       receiver: noop
+#     receivers:
+#       - name: noop
 
 pgcli_addons:
   - type: alertmanager

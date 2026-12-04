@@ -4,32 +4,34 @@
 #   uv run ansible-playbook playbooks/apply.yaml --limit addon_nginx_single --tags addon
 
 # Single-node test group for the nginx add-on.
-addon_nginx_single_params:
-  - "--upstream"
-  - "name=s3,path=/,backend=192.0.2.10:19800"
 
-# Additional flags, for example:
-#   - "--http-port=8080"
-#   - "--https-port=8443"
-#   - "--listen=0.0.0.0"
-#   - "--worker-connections=1024"
-#   - "--tls"
-
-# Inline nginx.conf, written under <pgcli config dir>/addons/ and passed as
-# --conf-file (mutually exclusive with the --upstream params above).
-addon_nginx_single_conf: ""
-# Example:
-#   events {}
-#   http {
-#     server {
-#       listen 8080;
-#       location / { return 200 "ok\n"; }
+# Inline nginx.conf: set `conf:` on an entry to write it under
+# <pgcli config dir>/addons/ and pass --conf-file (mutually exclusive with the
+# --upstream params). Example:
+#   conf: |
+#     events {}
+#     http {
+#       server {
+#         listen 8080;
+#         location / { return 200 "ok\n"; }
+#       }
 #     }
-#   }
 
 pgcli_addons:
   - type: nginx
     state: present
     name: nginx1
+    # Additional flags, for example:
+    #   - "--http-port=8080"
+    #   - "--https-port=8443"
+    #   - "--listen=0.0.0.0"
+    #   - "--worker-connections=1024"
+    #   - "--tls"
+    #   - "--tls-cert=/etc/nginx/tls/server.crt"  # BYO cert (requires --tls)
+    #   - "--tls-key=/etc/nginx/tls/server.key"   # BYO private key
+    #   - "--conf-file=/etc/nginx/custom.conf"    # custom mode; exclusive with --upstream
+    params:
+      - "--upstream"
+      - "name=s3,path=/,backend=192.0.2.10:19800"
 
 

@@ -5,14 +5,23 @@
 
 # Single-node test group for the garage add-on.
 
-# Default flags for garage entries that do not set their own params.
-addon_garage_single_params: []
 # Example:
 #   - "--data-dir=/data/pg/addon/garage/garage1"
 #   - "--api-port=3900"
 #   - "--listen=0.0.0.0"
 #   - "--drive=/mnt/d1/garage"
-#   - "--tls"
+#   - "--tls"                               # rejected — Garage has no TLS; front it with the nginx addon
+#   - "--root-user=GK<...>"                 # access key id (>= 8 chars); single-node only
+#   - "--root-password=<secret>"            # secret key (>= 16 chars); single-node only
+#   # multi-node cluster members:
+#   - "--cluster=c1"
+#   - "--advertise-host=10.0.0.11"          # RPC address peers dial; required in a cluster
+#   - "--zone=z1"                           # failure domain
+#   - "--capacity=15"                       # GiB this node may store
+#   - "--replication-factor=3"
+#   - "--peer=<id@host:port>"               # repeatable; join via an existing member
+#   - "--rpc-secret=<64-hex>"               # join hosts carry the cluster secret
+#   - "--force"                             # recreate to apply changed ports/credentials
 
 pgcli_addons:
   - type: garage

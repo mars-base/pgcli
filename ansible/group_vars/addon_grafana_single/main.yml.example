@@ -5,13 +5,13 @@
 
 # Single-node test group for the grafana add-on.
 
-# Default flags for grafana entries that do not set their own params.
-addon_grafana_single_params: []
 # Example:
 #   - "--data-dir=/data/pg/addon/grafana/grafana1"
 #   - "--port=3000"
 #   - "--listen=127.0.0.1"
 #   - "--admin-user=admin"
+#   - "--password=<your-password>"          # web login; applied only on first startup
+#   - "--force"                             # recreate to apply changed ports/credentials
 
 pgcli_addons:
   - type: grafana

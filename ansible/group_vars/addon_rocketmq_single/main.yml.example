@@ -5,14 +5,24 @@
 
 # Single-node test group for the rocketmq add-on.
 
-# Default flags for rocketmq entries that do not set their own params.
-addon_rocketmq_single_params: []
 # Example:
+#   - "--version=5.5.0"
 #   - "--data-dir=/data/pg/addon/rocketmq/rocketmq1"
+#   - "--advertise-host=10.0.0.11"   # address advertised to clients/peers (default 127.0.0.1)
 #   - "--namesrv-port=9876"
 #   - "--broker-port=10911"
 #   - "--proxy-port=8080"
-#   - "--heap=512m"
+#   - "--grpc-port=8081"
+#   - "--heap=512m"                  # broker JVM heap
+#   - "--namesrv-heap=256m"
+#   - "--proxy-heap=256m"
+#   - "--config-option=flushDiskType=SYNC_FLUSH"   # extra broker.conf setting (repeatable)
+#   # Cluster member (controller mode, >= 3 members):
+#   - "--cluster=prod"
+#   - "--controller-id=n0"           # unique per member (n0, n1, ...)
+#   - "--peer=n1@10.0.0.12"          # one per other member (repeatable)
+#   - "--controller-port=9877"       # embedded controller; cluster members are fixed at 9877
+#   - "--force"                      # recreate, keeping the broker and controller stores
 
 pgcli_addons:
   - type: rocketmq

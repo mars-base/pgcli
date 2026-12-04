@@ -5,11 +5,10 @@
 
 # Single-node test group for the pgadmin add-on.
 
-# Default flags for pgadmin entries that do not set their own params.
-addon_pgadmin_single_params: []
 # Example:
 #   - "--data-dir=/data/pg/addon/pgadmin/pgadmin1"
 #   - "--email=admin@pgcli.lan"
+#   - "--password=<secret>"
 #   - "--port=5050"
 #   - "--listen=127.0.0.1"
 

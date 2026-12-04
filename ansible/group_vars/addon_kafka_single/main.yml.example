@@ -5,14 +5,22 @@
 
 # Single-node test group for the kafka add-on.
 
-# Default flags for kafka entries that do not set their own params.
-addon_kafka_single_params: []
 # Example:
 #   - "--data-dir=/data/pg/addon/kafka/kafka1"
 #   - "--broker-port=9092"
 #   - "--controller-port=19093"
 #   - "--config-option=num.partitions=3"
 #   - "--tls"
+#   - "--version=4.4.0"
+#   - "--listen=0.0.0.0"             # expose beyond loopback (default 127.0.0.1)
+#   - "--advertise-host=192.0.2.10"  # concrete IP clients are told to use
+#   - "--tls-port=9093"
+#   - "--tls-pem=/etc/ssl/kafka-server.pem"   # BYO combined PEM (chain + key); implies --tls
+#   - "--heap=2g"                    # JVM heap (-Xms/-Xmx)
+#   - "--cluster=prod"               # multi-host KRaft cluster; same name on every host
+#   - "--node-id=1"                  # unique 1-based node id in the cluster
+#   - "--peer=2@192.0.2.11:19093"    # one entry per other controller node
+#   - "--cluster-id=<kraft-id>"      # 22-char KRaft id; normally derived or generated
 
 pgcli_addons:
   - type: kafka

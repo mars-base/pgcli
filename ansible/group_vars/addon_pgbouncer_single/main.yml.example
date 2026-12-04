@@ -21,13 +21,25 @@ addon_pgbouncer_single_instances: >-
      [{'name': 'your_pg_ins01', 'host': inventory_hostname, 'state': 'started',
        'extensions': ['pg_stat_statements']}] }}
 
-# Default flags for pgbouncer entries that do not set their own params.
-addon_pgbouncer_single_params: []
 # Example:
 #   - "--max-client-conn=1000"
 #   - "--default-pool-size=20"
+#   - "--min-pool-size=5"
 #   - "--reserve-pool-size=5"
+#   - "--max-db-connections=50"
+#   - "--max-user-connections=10"
+#   - "--server-idle-timeout=600"        # seconds
+#   - "--server-lifetime=3600"           # seconds
+#   - "--server-connect-timeout=15"      # seconds
 #   - "--query-timeout=30"
+#   - "--query-wait-timeout=120"         # seconds
+#   - "--idle-transaction-timeout=60"    # seconds
+#   - "--transaction-timeout=300"        # seconds
+#   - "--pool-mode=transaction"          # or session
+#   - "--admin-users=admin"
+#   - "--stats-users=stats"              # read-only stats users
+#   - "--log-connections=1"
+#   - "--log-disconnections=1"
 
 pgcli_addons: >-
   {{ [{'type': 'pgbouncer', 'state': 'present',

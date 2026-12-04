@@ -398,9 +398,8 @@ uv run ansible-playbook playbooks/apply.yaml --limit addon_etcd_single --tags ad
 ```
 
 Set `state: absent` to remove an add-on; add `clean_data: true` to delete its
-data as well. Per-type flags go in the entry's `params` list (or the group's
-`addon_<type>_<mode>_params` default); each `main.yml.example` documents the
-common ones. Set `autoreload: true` on a safeline entry to run
+data as well. Per-type flags go in the entry's `params` list; each
+`main.yml.example` documents the common ones. Set `autoreload: true` on a safeline entry to run
 `pg addon reload safeline --name <name>` on every apply: tengine re-resolves
 the protected sites' upstream host names (nginx -t plus a graceful reload; the
 stack keeps serving). A safeline entry can also declare its protected sites in

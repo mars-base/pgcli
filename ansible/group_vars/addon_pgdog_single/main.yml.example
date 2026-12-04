@@ -21,22 +21,9 @@ addon_pgdog_single_instances: >-
   {{ [] if addon_pgdog_single_remote_dsn | length > 0 else
      [{'name': 'your_pg_ins01', 'host': inventory_hostname, 'state': 'started',
        'extensions': ['pg_stat_statements']}] }}
-addon_pgdog_single_params: >-
-  {{ ['--backend',
-      'app=' ~ (_addon_pgdog_single_remote.hostname | default('127.0.0.1', true)) ~ ':'
-             ~ (_addon_pgdog_single_remote.port | default(5432, true)) ~ ':'
-             ~ (_addon_pgdog_single_remote.path | default('/postgres', true) | regex_replace('^/', '')),
-      '--user',
-      (_addon_pgdog_single_remote.username | default('appuser', true)) ~ ':'
-      ~ (_addon_pgdog_single_remote.password | default('', true)),
-      '--sharded-table', 'app:users:id:bigint']
-     if addon_pgdog_single_remote_dsn | length > 0 else
-     ['--backend', 'app=127.0.0.1:35432:postgres',
-      '--user', 'appuser:<secret>:app',
-      '--sharded-table', 'app:users:id:bigint'] }}
-
-# Additional flags, for example:
+# Additional `params`, for example:
 #   - "--port=6432"
+#   - "--host=127.0.0.1"        # listen address
 #   - "--pool-mode=transaction"
 #   - "--workers=4"
 #   - "--default-pool-size=10"
@@ -45,5 +32,18 @@ pgcli_addons:
   - type: pgdog
     state: present
     name: pgdog1
+    params: >-
+      {{ ['--backend',
+          'app=' ~ (_addon_pgdog_single_remote.hostname | default('127.0.0.1', true)) ~ ':'
+                 ~ (_addon_pgdog_single_remote.port | default(5432, true)) ~ ':'
+                 ~ (_addon_pgdog_single_remote.path | default('/postgres', true) | regex_replace('^/', '')),
+          '--user',
+          (_addon_pgdog_single_remote.username | default('appuser', true)) ~ ':'
+          ~ (_addon_pgdog_single_remote.password | default('', true)),
+          '--sharded-table', 'app:users:id:bigint']
+         if addon_pgdog_single_remote_dsn | length > 0 else
+         ['--backend', 'app=127.0.0.1:35432:postgres',
+          '--user', 'appuser:<secret>:app',
+          '--sharded-table', 'app:users:id:bigint'] }}
 
 

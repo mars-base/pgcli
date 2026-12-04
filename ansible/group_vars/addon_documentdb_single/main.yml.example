@@ -15,19 +15,21 @@ addon_documentdb_single_instances:
     extensions:
       - documentdb
       - pg_stat_statements
-addon_documentdb_single_params:
-  - "--pg-name"
-  - "pg_docdb"
-
 # Additional flags, for example:
 #   - "--database=app"
 #   - "--username=docdb_admin"
 #   - "--port=10260"
 #   - "--listen=127.0.0.1"
+#   - "--password=<your-password>"        # otherwise generated and printed once
+#   - "--tls-mode=require"                # TLS only; allow (default) takes plaintext too
+#   - "--force"                           # recreate even when running to apply changes
 
 pgcli_addons:
   - type: documentdb
     state: present
     name: docdb1
+    params:
+      - "--pg-name"
+      - "pg_docdb"
 
 

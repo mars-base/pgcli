@@ -5,13 +5,18 @@
 
 # Single-node test group for the vmalert add-on.
 
-# Default flags for vmalert entries that do not set their own params.
-addon_vmalert_single_params: []
 # Example:
-#   - "--datasource-url=http://10.0.0.5:8428"
-#   - "--notifier-url=http://10.0.0.5:9093"
-#   - "--remote-write-url=http://10.0.0.5:8428"
-#   - "--external-label=env=prod"
+#   - "--datasource-url=http://10.0.0.5:8428"     # one backend: VictoriaLogs :9428 or VictoriaMetrics :8428
+#   - "--notifier-url=http://10.0.0.5:9093"       # repeatable; Alertmanager-compatible notifier(s)
+#   - "--remote-write-url=http://10.0.0.5:8428"   # base URL; recording-rule output and alert state
+#   - "--remote-read-url=http://10.0.0.5:8428"    # pair with --remote-write to restore alert state
+#   - "--external-label=env=prod"                 # repeatable; e.g. replica=a for HA dedup
+#   - "--external-url=https://vmalert.example.com"   # base URL used in UI links
+#   - "--rules-dir=/srv/vmalert/rules"            # host dir, mounted read-only at /etc/vmalert/rules
+#   - "--templates-dir=/srv/vmalert/templates"
+#   - "--port=8880"
+#   - "--listen=127.0.0.1"                        # default 0.0.0.0; no auth on the API
+#   - "--extra-arg=-memory.allowedPercent=80"     # repeatable; raw vmalert flag, appended last
 
 pgcli_addons:
   - type: vmalert

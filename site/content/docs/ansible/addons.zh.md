@@ -30,9 +30,9 @@ minio/silo/rustfs、redis/valkey、nginx、prometheus、kafka 等）。
 | `dsn` | 远程 PostgreSQL DSN（`--dsn`；仅 pgbouncer、postgrest、pgexporter） |
 | `instance` | 与 `name` 二选一：把插件挂到某个 pgcli 实例上 |
 | `state` | `present`（默认）或 `absent` |
-| `params` | 条目级完整参数列表，覆盖该条目的 `addon_<group>_params` |
-| `args` | 条目级额外参数，追加在最终参数之后 |
-| `conf` | 内联配置文件内容，覆盖 `addon_<group>_conf`（仅 nginx、haproxy、privoxy、prometheus、alertmanager） |
+| `params` | 条目级完整参数列表，传给 `pg addon install` |
+| `args` | 条目级额外参数，追加在 `params` 之后 |
+| `conf` | 内联配置文件内容，作为 `--conf-file` 传入（仅 nginx、haproxy、privoxy、prometheus、alertmanager） |
 | `clean_data` | 与 `state: absent` 搭配，在插件支持时一并删除数据（默认 `true`，设为 `false` 保留数据） |
 | `force` | 与 `state: present` 搭配，用 `pg addon install --force` 重建 |
 | `autostart` | `true`（默认）启用开机自启，`false` 关闭 |
@@ -41,15 +41,10 @@ minio/silo/rustfs、redis/valkey、nginx、prometheus、kafka 等）。
 
 每个条目必须有 `type`，并且 `name`/`pg_name`/`instance` 恰好设置一个；角色会在执行前断言。
 
-## 公共参数
+## 参数
 
-同一分组内所有条目共用的参数可以在列表旁声明一次，变量名为
-`addon_<group>_params`，类型是原始的 `pg addon install` 参数列表。未设置
-`params` 的条目会继承这份列表。
-
-条目也可以设置自己的 `params`，作为该实例完整的参数列表；它会**整体替换**
-`addon_<group>_params`，因此同类型的多个实例可以使用不同端口、数据目录、内存上限等。
-条目级 `args` 仍然在最终参数之后追加。
+条目的 `params` 就是传给 `pg addon install` 的完整参数列表，因此同类型的多个
+实例可以使用不同端口、数据目录、内存上限等。条目级 `args` 追加在 `params` 之后。
 
 ```yaml
 pgcli_addons:
@@ -74,62 +69,56 @@ pgcli_addons:
 ```
 
 同一类型下条目名必须唯一；每个实例在 pgcli 配置中存放在
-`addons.<type>.<name>`。因为 `params` 是整体替换，公共 flag 需要在每个条目里重复
-（可以用 YAML anchor）。变量名是 `addon_<group>_params`，`<group>` 为 `--limit`
-所选分组（例如 `addon_redis_single_params` 或
-`addon_clickhouse_keeper_cluster_params`）。未限定到 `addon_*` 分组的运行
-（例如场景分组）回退到 `addon_<type>_params`。
+`addons.<type>.<name>`。多个条目共用的 flag 需要在每个条目的 `params` 里重复
+（可以用 YAML anchor）。
 
 ## 内联配置文件
 
-nginx、haproxy、privoxy、prometheus、alertmanager 支持 `--conf-file`。把文件内容
-放到 `addon_<group>_conf`，不用在目标机上另外维护路径：
+nginx、haproxy、privoxy、prometheus、alertmanager 支持 `--conf-file`。给条目设置
+`conf`，角色会把内容写到 `<pgcli_config_path 所在目录>/addons/<type>-<name>.conf`
+（权限 `0600`）并传入 `--conf-file`，不用在目标机上另外维护路径：
 
 ```yaml
-addon_haproxy_single_conf: |
-  global
-      maxconn 1000
-  defaults
-      mode tcp
-      timeout connect 4s
-      timeout client 30m
-      timeout server 30m
-  # ... frontend/backend ...
-
 pgcli_addons:
   - type: haproxy
     name: lb1
     state: present
+    conf: |
+      global
+          maxconn 1000
+      defaults
+          mode tcp
+          timeout connect 4s
+          timeout client 30m
+          timeout server 30m
+      # ... frontend/backend ...
 ```
 
 Privoxy 的配置会整体替换渲染模板，因此必须是完整配置——监听地址和 stdout
 日志不会继承——并且不能与 `--allow-network` / `--deny-network` 同时使用：
 
 ```yaml
-addon_privoxy_single_conf: |
-  confdir /etc/privoxy
-  logdir /var/log/privoxy
-  logfile /dev/stdout
-  listen-address 0.0.0.0:8118
-
-  # 普通 forward-socks5 在本地解析域名；需要远程 DNS 时改用 forward-socks5t。
-  forward-socks5 / 127.0.0.1:1080 .
-
-  permit-access 127.0.0.1/32
-  permit-access 10.0.0.0/8
-  permit-access 172.16.0.0/12
-  permit-access 192.168.0.0/16
-
 pgcli_addons:
   - type: privoxy
     name: privoxy1
     state: present
+    conf: |
+      confdir /etc/privoxy
+      logdir /var/log/privoxy
+      logfile /dev/stdout
+      listen-address 0.0.0.0:8118
+
+      # 普通 forward-socks5 在本地解析域名；需要远程 DNS 时改用 forward-socks5t。
+      forward-socks5 / 127.0.0.1:1080 .
+
+      permit-access 127.0.0.1/32
+      permit-access 10.0.0.0/8
+      permit-access 172.16.0.0/12
+      permit-access 192.168.0.0/16
 ```
 
-角色会把内容写到 `<pgcli_config_path 所在目录>/addons/<type>-<name>.conf`
-（权限 `0600`）并传入 `--conf-file`；`pg addon install` 仍会用 `haproxy -c` /
-`nginx -t` 校验。条目级 `conf` 会覆盖分组变量。内联配置不能与显式 `--conf-file`
-或渲染同一文件的 flag 同时使用（nginx `--upstream`、prometheus
+`pg addon install` 仍会用 `haproxy -c` / `nginx -t` 校验。内联配置不能与显式
+`--conf-file` 或渲染同一文件的 flag 同时使用（nginx `--upstream`、prometheus
 `--scrape`/`--remote-write-url`、alertmanager `--webhook-url`）。修改内容不会自动
 重装已存在的插件：设置 `force: true`（或先移除）才会应用。
 

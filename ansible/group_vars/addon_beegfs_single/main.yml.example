@@ -5,14 +5,18 @@
 
 # Single-node test group for the beegfs add-on.
 
-# Default flags for beegfs entries that do not set their own params.
-addon_beegfs_single_params: []
 # Example:
 #   - "--data-dir=/data/pg/addon/beegfs/beegfs1"
 #   - "--mgmtd-host=10.0.0.5"
 #   - "--roles=meta,storage"
 #   - "--node-id=2"
 #   - "--license-file=/etc/beegfs/beegfs-license.txt"
+#   - "--listen=10.0.0.5"                   # address clients self-reference as sysMgmtdHost
+#   - "--password=<secret>"                 # join hosts must pass the cluster conn-auth
+#   - "--storage-target=/mnt/d1/beegfs"     # repeatable; one host dir per storage target
+#   - "--beegfs-mgmtd-port=8008"            # mgmtd BeeMsg port (registration target)
+#   - "--beegfs-mgmtd-grpc-port=8010"       # mgmtd gRPC port (the beegfs CLI)
+#   - "--force"                             # recreate this host's containers
 
 pgcli_addons:
   - type: beegfs

@@ -5,14 +5,18 @@
 
 # Single-node test group for the prometheus add-on.
 
-# Default flags for prometheus entries that do not set their own params.
-addon_prometheus_single_params: []
-# Example:
+# `params` lists the complete install flags, for example:
 #   - "--data-dir=/data/pg/addon/prometheus/prom1"
+#   - "--port=9090"                          # host web port (auto from prometheus_start_port)
+#   - "--listen=127.0.0.1"                   # loopback-only bind (default 0.0.0.0)
+#   - "--retention=30d"                      # TSDB retention (default 15d)
 #   - "--scrape"
 #   - "app=10.0.0.5:9100"                    # JOB=HOST:PORT[,HOST:PORT...]; /metrics is implied
 #   - "--scrape"
 #   - "node=10.0.0.5:9100,10.0.0.6:9100"
+#   - "--scrape-interval=30s"                # global scrape_interval (default 15s)
+#   - "--scrape-append"                      # fold jobs into the stored set instead of replacing it
+#   - "node=10.0.0.7:9100"
 #   - "--alertmanager-url"
 #   - "10.0.0.5:9093"                        # bare HOST[:PORT]; port defaults to 9093
 #   # HA pair (repeat the flag; all entries must share one scheme):
@@ -26,6 +30,11 @@ addon_prometheus_single_params: []
 #   # vmcluster (through vminsert):
 #   # - "--remote-write-url"
 #   # - "http://10.0.0.5:8480/insert/0/prometheus/api/v1/write"
+#   - "--remote-write-queue"
+#   - "max_samples_per_send=10000"           # queue_config under every --remote-write-url (repeatable)
+#   - "--rule-file=/srv/rules/alert.rules.yml"  # copied into the managed rules dir (repeatable)
+#   - "--conf-file=/etc/prometheus/my.yml"   # own config; skips rendering (exclusive with the render flags)
+#   - "--force"                              # recreate to apply changed port/listen/retention
 #
 # --remote-write-url needs a full http(s) URL and is mutually exclusive with
 # --conf-file; repeat it to fan out to several stores.
@@ -34,13 +43,13 @@ addon_prometheus_single_params: []
 # params apply to an already-installed add-on only when the entry sets
 # force: true.
 #
-# Inline config file, written under <pgcli config dir>/addons/ and
-# passed as --conf-file (mutually exclusive with its rendered-config flags).
-addon_prometheus_single_conf: ""
-# Example:
-#   global:
-#     scrape_interval: 15s
-#   scrape_configs: []
+# Inline prometheus.yml: set `conf:` on an entry to write it under
+# <pgcli config dir>/addons/ and pass --conf-file (mutually exclusive with
+# the rendered-config params). Example:
+#   conf: |
+#     global:
+#       scrape_interval: 15s
+#     scrape_configs: []
 
 pgcli_addons:
   - type: prometheus

@@ -31,9 +31,9 @@ haproxy, minio/silo/rustfs, redis/valkey, nginx, prometheus, kafka, and so on).
 | `dsn` | Remote PostgreSQL DSN (`--dsn`; pgbouncer, postgrest, pgexporter only) |
 | `instance` | Instead of `name`: scope the add-on to a pgcli instance |
 | `state` | `present` (default) or `absent` |
-| `params` | Complete per-entry flag list; replaces `addon_<group>_params` for this entry |
-| `args` | Per-entry flags appended verbatim after the resolved parameters |
-| `conf` | Inline config content, overriding `addon_<group>_conf` (nginx, haproxy, privoxy, prometheus, alertmanager only) |
+| `params` | Complete per-entry flag list passed to `pg addon install` |
+| `args` | Per-entry flags appended verbatim after `params` |
+| `conf` | Inline config content passed as `--conf-file` (nginx, haproxy, privoxy, prometheus, alertmanager only) |
 | `clean_data` | With `state: absent`, delete data where the add-on supports it (default `true`; set `false` to keep it) |
 | `force` | With `state: present`, recreate with `pg addon install --force` |
 | `autostart` | `true` (default) enables boot autostart, `false` disables it |
@@ -43,16 +43,12 @@ haproxy, minio/silo/rustfs, redis/valkey, nginx, prometheus, kafka, and so on).
 Every entry needs `type` and exactly one of `name`, `pg_name`, or `instance`;
 the role asserts this before doing anything.
 
-## Per-type parameters
+## Parameters
 
-Flags shared by every entry in one group can be declared once next to the list
-as `addon_<group>_params`: a list of raw `pg addon install` tokens. Entries
-that do not set their own `params` inherit this list.
-
-An entry can set `params` to its own complete flag list. It replaces
-`addon_<group>_params` for that entry, so different instances of the same type
-can use different ports, data directories, memory limits, and so on. Per-entry
-`args` is still appended after the resolved params.
+`params` on an entry is the complete flag list passed to `pg addon install`,
+so different instances of the same type can use different ports, data
+directories, memory limits, and so on. Per-entry `args` is appended after
+`params`.
 
 ```yaml
 pgcli_addons:
@@ -77,34 +73,30 @@ pgcli_addons:
 ```
 
 Entry names must be unique per type; each instance is stored under
-`addons.<type>.<name>` in the pgcli config. Because `params` replaces the shared
-list, repeat any shared flags in each entry (or use YAML anchors). The variable
-name is `addon_<group>_params`, where `<group>` is the selected inventory group
-(for example `addon_redis_single_params` or `addon_clickhouse_keeper_cluster_params`).
-A run that is not limited to an `addon_*` group (for example a scenario group)
-falls back to `addon_<type>_params`.
+`addons.<type>.<name>` in the pgcli config. Flags shared by several entries
+must be repeated in each entry's `params` (or use YAML anchors).
 
 ## Inline config files
 
-nginx, haproxy, privoxy, prometheus and alertmanager accept `--conf-file`. Put
-the file content in `addon_<group>_conf` instead of maintaining a path on the
-target:
+nginx, haproxy, privoxy, prometheus and alertmanager accept `--conf-file`. Set
+`conf` on an entry to write the content to
+`<dir of pgcli_config_path>/addons/<type>-<name>.conf` (mode `0600`) and pass
+`--conf-file`, instead of maintaining a path on the target:
 
 ```yaml
-addon_haproxy_single_conf: |
-  global
-      maxconn 1000
-  defaults
-      mode tcp
-      timeout connect 4s
-      timeout client 30m
-      timeout server 30m
-  # ... frontend/backend ...
-
 pgcli_addons:
   - type: haproxy
     name: lb1
     state: present
+    conf: |
+      global
+          maxconn 1000
+      defaults
+          mode tcp
+          timeout connect 4s
+          timeout client 30m
+          timeout server 30m
+      # ... frontend/backend ...
 ```
 
 A Privoxy config replaces the rendered template, so it must be complete — the
@@ -112,35 +104,32 @@ listener and stdout logging are not inherited — and it cannot be combined with
 `--allow-network` / `--deny-network`:
 
 ```yaml
-addon_privoxy_single_conf: |
-  confdir /etc/privoxy
-  logdir /var/log/privoxy
-  logfile /dev/stdout
-  listen-address 0.0.0.0:8118
-
-  # Plain forward-socks5 resolves hostnames locally; forward-socks5t uses
-  # remote DNS.
-  forward-socks5 / 127.0.0.1:1080 .
-
-  permit-access 127.0.0.1/32
-  permit-access 10.0.0.0/8
-  permit-access 172.16.0.0/12
-  permit-access 192.168.0.0/16
-
 pgcli_addons:
   - type: privoxy
     name: privoxy1
     state: present
+    conf: |
+      confdir /etc/privoxy
+      logdir /var/log/privoxy
+      logfile /dev/stdout
+      listen-address 0.0.0.0:8118
+
+      # Plain forward-socks5 resolves hostnames locally; forward-socks5t uses
+      # remote DNS.
+      forward-socks5 / 127.0.0.1:1080 .
+
+      permit-access 127.0.0.1/32
+      permit-access 10.0.0.0/8
+      permit-access 172.16.0.0/12
+      permit-access 192.168.0.0/16
 ```
 
-The role writes the content to
-`<dir of pgcli_config_path>/addons/<type>-<name>.conf` (mode `0600`) and passes
-`--conf-file`; `pg addon install` still validates it with `haproxy -c` /
-`nginx -t`. A per-entry `conf` overrides the group-level value. Inline config
-cannot be combined with an explicit `--conf-file` or with flags that render the
-same file (nginx `--upstream`, prometheus `--scrape`/`--remote-write-url`,
-alertmanager `--webhook-url`). Editing the content does not reinstall an
-existing add-on: set `force: true` (or remove it first) to apply the change.
+`pg addon install` still validates the file with `haproxy -c` / `nginx -t`.
+Inline config cannot be combined with an explicit `--conf-file` or with flags
+that render the same file (nginx `--upstream`, prometheus
+`--scrape`/`--remote-write-url`, alertmanager `--webhook-url`). Editing the
+content does not reinstall an existing add-on: set `force: true` (or remove it
+first) to apply the change.
 
 ## Standalone vs cluster installation
 

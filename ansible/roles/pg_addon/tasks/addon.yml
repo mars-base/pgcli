@@ -137,24 +137,17 @@
 
 # --monitor-password carries a plaintext secret in the params list. Detect it
 # up front so the tasks that resolve/render/run the argv can suppress their
-# output; the condition is checked on both the entry and group-level sources.
+# output.
 - name: Check whether the add-on parameters carry a monitor password
   ansible.builtin.set_fact:
     _addon_params_carry_monitor_password: >-
-      {{ ('--monitor-password' in (addon.params | default([])))
-         or ('--monitor-password' in lookup('vars', 'addon_' ~ (_addon_kind | default('')) ~ '_params', default=[])) }}
+      {{ '--monitor-password' in (addon.params | default([])) }}
 
-# An entry may set `params` to its own complete list of `pg addon install`
-# flags; that replaces the group-level list for the entry. The group-level
-# variable is addon_<group>_params for a group selected by --limit (for
-# example addon_redis_cluster_params), falling back to addon_<type>_params
-# used by ha_etcd and pg_s3. Per-entry `args` is always appended last.
+# `params` is the complete list of `pg addon install` flags for this entry.
+# Per-entry `args` is always appended last.
 - name: Resolve the add-on parameters
   ansible.builtin.set_fact:
-    _addon_params: >-
-      {{ addon.params if addon.params is defined
-         else lookup('vars', 'addon_' ~ (_addon_kind | default('')) ~ '_params',
-                     default=lookup('vars', 'addon_' ~ _addon_key ~ '_params', default=[])) }}
+    _addon_params: "{{ addon.params | default([]) }}"
   no_log: "{{ _addon_params_carry_monitor_password | bool }}"
 
 - name: Validate the resolved add-on parameters
@@ -164,18 +157,14 @@
       - _addon_params is not string
       - _addon_params is not mapping
     fail_msg: >-
-      params and the group-level addon_<group>_params (or addon_<type>_params)
-      must be lists of CLI flags.
+      params must be a list of CLI flags.
   no_log: "{{ _addon_params_carry_monitor_password | bool }}"
 
-# conf may be set per entry, or once per group as addon_<group>_conf for the
-# add-ons that accept --conf-file (addon_<type>_conf is the fallback).
+# conf may be set per entry to supply --conf-file content for the add-ons
+# that accept it.
 - name: Resolve the inline add-on config path
   ansible.builtin.set_fact:
-    _addon_conf_content: >-
-      {{ addon.conf if addon.conf is defined
-         else lookup('vars', 'addon_' ~ (_addon_kind | default('')) ~ '_conf',
-                     default=lookup('vars', 'addon_' ~ _addon_key ~ '_conf', default='')) }}
+    _addon_conf_content: "{{ addon.conf | default('') }}"
     _addon_conf_dir: "{{ pgcli_config_path | dirname }}/addons"
     _addon_site_cert_dir: >-
       {{ (pgcli_config_path | dirname) ~ '/addons/' ~ addon.type ~ '-'

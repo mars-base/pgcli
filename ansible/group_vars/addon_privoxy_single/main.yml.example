@@ -3,36 +3,38 @@
 #
 #   uv run ansible-playbook playbooks/apply.yaml --limit addon_privoxy_single --tags addon
 
-# Default flags for privoxy entries that do not set their own params.
-addon_privoxy_single_params:
-  - "--listen=0.0.0.0"
 # Additional flags, for example:
 #   - "--port=8118"
-#   - "--allow-network=10.0.0.0/8,172.16.0.0/12,192.168.0.0/16"
-#   - "--deny-network=10.0.0.66/32,10.0.0.67/32,192.0.2.10/32"
+#   - "--listen=127.0.0.1"                  # loopback bind (default all interfaces)
+#   - "--allow-network=10.0.0.0/8,172.16.0.0/12,192.168.0.0/16"   # whitelist (repeatable)
+#   - "--deny-network=10.0.0.66/32,10.0.0.67/32,192.0.2.10/32"    # blacklist (repeatable)
+#   - "--conf-file=./privoxy.conf"          # full config file; exclusive with the ACL flags
+#   - "--force"                             # recreate even if the rendered config is unchanged
 
-# Inline privoxy.conf, written under <pgcli config dir>/addons/ and passed as
-# --conf-file. It replaces the rendered config, so it must be complete
-# (listen-address and the log directives are not inherited), and it cannot be
-# combined with --allow-network / --deny-network. Example: forward everything
-# through an upstream SOCKS5 proxy and accept only private-network clients.
-addon_privoxy_single_conf: ""
-# Example:
-#   confdir /etc/privoxy
-#   logdir /var/log/privoxy
-#   logfile /dev/stdout
-#   listen-address 0.0.0.0:8118
+# Inline privoxy.conf: set `conf:` on an entry to write it under
+# <pgcli config dir>/addons/ and pass --conf-file. It replaces the rendered
+# config, so it must be complete (listen-address and the log directives are not
+# inherited), and it cannot be combined with --allow-network / --deny-network.
+# Example: forward everything through an upstream SOCKS5 proxy and accept only
+# private-network clients.
+#   conf: |
+#     confdir /etc/privoxy
+#     logdir /var/log/privoxy
+#     logfile /dev/stdout
+#     listen-address 0.0.0.0:8118
 #
-#   # Plain forward-socks5 resolves hostnames locally; use forward-socks5t
-#   # for remote DNS.
-#   forward-socks5 / 127.0.0.1:1080 .
+#     # Plain forward-socks5 resolves hostnames locally; use forward-socks5t
+#     # for remote DNS.
+#     forward-socks5 / 127.0.0.1:1080 .
 #
-#   permit-access 127.0.0.1/32
-#   permit-access 10.0.0.0/8
-#   permit-access 172.16.0.0/12
-#   permit-access 192.168.0.0/16
+#     permit-access 127.0.0.1/32
+#     permit-access 10.0.0.0/8
+#     permit-access 172.16.0.0/12
+#     permit-access 192.168.0.0/16
 
 pgcli_addons:
   - type: privoxy
     state: present
     name: privoxy1
+    params:
+      - "--listen=0.0.0.0"

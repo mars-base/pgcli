@@ -17,6 +17,8 @@ _addon_cluster_etcd_join_args: >-
 #   - "--auth"
 #   - "--root-user=root"
 #   - "--tls"
+# Keep --client-port as two list items (flag, then value): the play's
+# ready-wait looks the port up by exact element and falls back to 2379.
 
 pgcli_addons:
   - type: etcd

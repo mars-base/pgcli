@@ -573,9 +573,8 @@ pgcli_instance_defaults:
 
 # ── Scenario selection ─────────────────────────────────────────────────────
 # Resources belong to inventory groups: every add-on and scenario group
-# declares its own pgcli_addons list (plus its addon_<kind>_params /
-# addon_<kind>_conf defaults, where used) in group_vars/<group>/main.yml, and
-# the add-on play reconciles the list each host resolves from its groups.
+# declares its own pgcli_addons list in group_vars/<group>/main.yml, and the
+# add-on play reconciles the list each host resolves from its groups.
 # Scope a run with --limit <group>, or enable only the groups you want in
 # hosts.ini.
 #
@@ -607,20 +606,19 @@ pgcli_instances: >-
 
 # Add-ons on this host, declared by the host's group in
 # group_vars/<group>/main.yml. Every entry accepts type, name or instance,
-# state, args, conf, clean_data, force and autostart.
+# state, params, args, conf, clean_data, force and autostart.
 #
-# Per-type parameters are declared next to that list in the group's own file
-# as addon_<kind>_params, a list of raw `pg addon install` flags; the role
-# uses it for every entry of that type without its own params:
+# `params` is the entry's full list of raw `pg addon install` flags:
 #
-#   addon_redis_single_params:
-#     - "--data-dir=/data/pg/addon/redis/redis1"
-#     - "--aof"
+#   - type: redis
+#     name: cache
+#     params:
+#       - "--data-dir=/data/pg/addon/redis/cache"
+#       - "--aof"
 #
-# For nginx, haproxy, privoxy, prometheus and alertmanager, addon_<kind>_conf
-# holds the full config file content. The role writes it under
-# <config dir>/addons/ and passes --conf-file; a per-entry `conf` overrides the
-# group-level variable.
+# For nginx, haproxy, privoxy, prometheus and alertmanager, `conf` holds the
+# full config file content. The role writes it under <config dir>/addons/ and
+# passes --conf-file.
 pgcli_addons: []
 
 # Host processes managed by `pg daemon` (not containers), reconciled by the

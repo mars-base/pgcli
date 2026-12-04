@@ -5,14 +5,20 @@
 
 # Single-node test group for the rustfs add-on.
 
-# Default flags for rustfs entries that do not set their own params.
-addon_rustfs_single_params: []
 # Example:
 #   - "--data-dir=/data/pg/addon/rustfs/rustfs1"
 #   - "--api-port=9300"
 #   - "--console-port=9301"
 #   - "--root-user=admin"
+#   - "--root-password=<secret>"
+#   - "--listen=0.0.0.0"             # expose on the network (default 127.0.0.1)
 #   - "--tls"
+#   - "--tls-cert=/etc/ssl/rustfs.crt"    # BYO certificate (implies --tls), pairs with --tls-key
+#   - "--tls-key=/etc/ssl/rustfs.key"
+#   # Multi-drive (SNMD) or multi-node (MNMD) layouts:
+#   - "--drive=/mnt/rustfs/d1"       # one per drive, each on its own device (repeatable)
+#   - "--endpoint=http://10.0.0.11:9000"  # one per node, same list on every node (repeatable)
+#   - "--force"                      # recreate to apply changed ports/listen/credentials
 
 pgcli_addons:
   - type: rustfs

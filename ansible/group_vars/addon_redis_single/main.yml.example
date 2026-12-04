@@ -5,19 +5,27 @@
 
 # Single-node test group for the redis add-on.
 
-# Shared flags for entries that do not set their own params.
-addon_redis_single_params: []
-# Per-entry params replace addon_redis_single_params for that instance.
-
 # Example:
 #   - "--version=8"                  # major 7 or 8; 8 is the default (redis:8.10.2)
 #   - "--data-dir=/data/pg/addon/redis/redis1"
 #   - "--port=6379"
+#   - "--listen=127.0.0.1"           # bind address (default 0.0.0.0)
 #   - "--maxmemory=256mb"
 #   - "--password=<your-password>"   # otherwise a password is generated and printed
 #   - "--maxmemory-policy=allkeys-lru"
 #   - "--aof"
 #   - "--appendfsync=everysec"
+#   - "--save=no"                    # RDB snapshot plan; "no" disables snapshots
+#   - "--io-threads=4"               # network I/O threads (1-128; keep <= 4)
+#   # Read replica:
+#   - "--replica-of=cache"           # local master addon (inherits password, version, endpoint)
+#   - "--replica-of-host=10.0.0.7"   # cross-host master; pair with --replica-of-port and --password
+#   - "--replica-of-port=6379"
+#   # Native cluster member (assemble once with redis-cli --cluster create):
+#   - "--cluster=app"
+#   - "--cluster-replicas=0"         # followers per master; masters-only by default
+#   - "--advertise-host=10.0.0.5"    # peer-visible address (cross-host clusters)
+#   - "--force"                      # recreate to apply changed flags
 
 pgcli_addons:
   - type: redis

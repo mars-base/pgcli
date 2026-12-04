@@ -19,23 +19,20 @@
 # declared reports no change, and a protection whose desired values already
 # match the console is not rewritten.
 
-# Default `pg addon install safeline` flags for entries that do not set their
-# own params. The complete flag set:
-addon_safeline_single_params: []
-# Example:
+# `params` lists the complete install flags, for example:
 #   - "--data-dir=/data/pg/addon/safeline/safeline1"  # default <base_dir>/addon/safeline/<name>
 #   - "--port=9443"                 # console HTTPS host port (0 = auto-assign from safeline_start_port, default 9443)
 #   - "--listen=0.0.0.0"            # console bind address
 #   - "--subnet-prefix=172.22.222"  # first three octets of the stack's /24 (each stack needs its own)
 #   - "--version=9.4.7"             # SafeLine release tag (all component images share it)
 #   - "--postgres-version=15.18"    # tag of the bundled chaitin/safeline-postgres image
+#   - "--force"                     # recreate the stack, keeping data; rotates the console admin password
 
 pgcli_addons:
   - type: safeline
     state: present                  # present installs/keeps; absent removes the add-on
     name: safeline1
-    # Per-entry install flags; when set they REPLACE the group-level list
-    # above for this entry:
+    # Per-entry install flags, for example:
     # params:
     #   - "--port=9444"
     #   - "--subnet-prefix=172.22.223"

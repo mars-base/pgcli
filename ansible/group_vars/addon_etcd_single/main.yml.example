@@ -5,14 +5,23 @@
 
 # Single-node test group for the etcd add-on.
 
-# Default flags for etcd entries that do not set their own params.
-addon_etcd_single_params: []
 # Example:
 #   - "--data-dir=/data/pg/addon/etcd/etcd1"
-#   - "--client-port=2379"
+#   # --client-port must stay two list items: the play waits on this port, so
+#   # the equals form (--client-port=12379) is missed and falls back to 2379.
+#   - "--client-port"
+#   - "2379"
 #   - "--peer-port=2380"
 #   - "--advertise-host=10.0.0.1"   # listen on 127.0.0.1 plus this address
 #   - "--auth"
+#   - "--cluster=pgcli-etcd"                 # initial-cluster-token; same value joins a cluster
+#   - "--join=http://10.0.0.1:2379"          # join an existing member (https:// with --tls)
+#   - "--tls"                                # HTTPS client + mTLS raft peers
+#   - "--tls-cert=/etc/etcd/member.crt"      # BYO member certificate (implies --tls)
+#   - "--tls-key=/etc/etcd/member.key"
+#   - "--tls-ca=/etc/etcd/ca.crt"            # CA clients verify against
+#   - "--root-user=root"                     # auth user (implies --auth)
+#   - "--password=<your-password>"           # auth password (implies --auth)
 
 pgcli_addons:
   - type: etcd

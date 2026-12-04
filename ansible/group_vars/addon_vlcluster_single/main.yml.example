@@ -5,14 +5,18 @@
 
 # Single-node test group for the vlcluster add-on.
 
-# Default flags for vlcluster entries that do not set their own params.
-addon_vlcluster_single_params: []
 # Example:
 #   - "--data-dir=/data/pg/addon/vlcluster/vlc1"
+#   - "--roles=insert,select,storage"        # subset per host for cross-host sharding
+#   - "--storage-node=10.0.0.1:9432"         # repeatable; every vlstorage host:storagePort (access-only hosts)
 #   - "--insert-port=9430"
 #   - "--select-port=9431"
 #   - "--storage-port=9432"
-#   - "--retention=30d"
+#   - "--listen=127.0.0.1"                   # the cluster APIs have no authentication
+#   - "--retention=30d"                      # vlstorage retention (3months, 1y, ...)
+#   - "--insert-extra-arg=-syslog.listenAddr.tcp=:514"   # repeatable; raw victoria-logs flag
+#   - "--select-extra-arg=-search.maxQueryDuration=60s"
+#   - "--storage-extra-arg=-memory.allowedPercent=80"
 
 pgcli_addons:
   - type: vlcluster

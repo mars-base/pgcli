@@ -4,27 +4,27 @@
 #   uv run ansible-playbook playbooks/apply.yaml --limit addon_juicefs_single --tags addon
 
 # Single-node test group for the juicefs add-on.
-addon_juicefs_single_params:
-  - "--s3-endpoint"
-  - "http://127.0.0.1:9000"
-  - "--access-key"
-  - "<secret>"
-  - "--secret-key"
-  - "<secret>"
-  - "--bucket"
-  - "juicefs-data"
-  - "--dsn"
-  - "sqlite3:///var/lib/juicefs/data.db"
-
 # Additional flags, for example:
 #   - "--mount-point=/mnt/juicefs"
 #   - "--cache-dir=/data/pg/addon/juicefs/cache"
 #   - "--install-dir=/usr/local/bin"
+#   - "--version=1.4.1"
 #   - "--no-mount"
 
 pgcli_addons:
   - type: juicefs
     state: present
     name: juicefs1
+    params:
+      - "--s3-endpoint"
+      - "http://127.0.0.1:9000"
+      - "--access-key"
+      - "<secret>"
+      - "--secret-key"
+      - "<secret>"
+      - "--bucket"
+      - "juicefs-data"
+      - "--dsn"
+      - "sqlite3:///var/lib/juicefs/data.db"
 
 

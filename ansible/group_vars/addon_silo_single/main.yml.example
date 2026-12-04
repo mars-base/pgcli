@@ -5,14 +5,18 @@
 
 # Single-node test group for the silo add-on.
 
-# Default flags for silo entries that do not set their own params.
-addon_silo_single_params: []
 # Example:
 #   - "--data-dir=/data/pg/addon/silo/silo1"
+#   - "--drive=/mnt/minio/disk1"                    # repeatable; SNMD/MNMD drive, replaces --data-dir
 #   - "--api-port=9200"
 #   - "--console-port=9201"
+#   - "--listen=0.0.0.0"                            # expose the store (default 127.0.0.1)
 #   - "--root-user=admin"
-#   - "--tls"
+#   - "--root-password=<secret>"                    # otherwise a password is generated and printed
+#   - "--tls"                                       # self-signed CA; pgBackRest needs HTTPS
+#   - "--tls-cert=/etc/ssl/silo.test.crt"           # BYO certificate pair (implies --tls)
+#   - "--tls-key=/etc/ssl/silo.test.key"
+#   - "--endpoint=http://10.0.0.11:9000/data"       # repeatable; >=4 distinct endpoints for EC cluster mode
 
 pgcli_addons:
   - type: silo

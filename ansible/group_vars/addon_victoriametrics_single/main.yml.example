@@ -5,13 +5,12 @@
 
 # Single-node test group for the victoriametrics add-on.
 
-# Default flags for victoriametrics entries that do not set their own params.
-addon_victoriametrics_single_params: []
 # Example:
 #   - "--data-dir=/data/pg/addon/victoriametrics/vm1"
 #   - "--port=8428"
 #   - "--listen=127.0.0.1"
 #   - "--retention-months=6"
+#   - "--extra-arg=-search.maxUniqueTimeseries=1000000"   # repeatable; raw victoria-metrics flag, appended last
 
 pgcli_addons:
   - type: victoriametrics

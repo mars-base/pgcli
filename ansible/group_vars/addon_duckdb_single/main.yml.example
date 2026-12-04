@@ -5,13 +5,12 @@
 
 # Single-node test group for the duckdb add-on.
 
-# Default flags for duckdb entries that do not set their own params.
-addon_duckdb_single_params: []
 # Example:
 #   - "--data-dir=/data/pg/addon/duckdb/duckdb1"
 #   - "--version=1.5.6"
 #   - "--install-dir=/usr/local/bin"
 #   - "--no-extensions"
+#   - "--force"                             # rebuild the config entry from the flags
 
 pgcli_addons:
   - type: duckdb

@@ -5,14 +5,28 @@
 
 # Single-node test group for the rabbitmq add-on.
 
-# Default flags for rabbitmq entries that do not set their own params.
-addon_rabbitmq_single_params: []
 # Example:
+#   - "--version=4.4.0"
 #   - "--data-dir=/data/pg/addon/rabbitmq/rmq1"
+#   - "--listen=127.0.0.1"                  # standalone default; 0.0.0.0 in cluster mode
 #   - "--amqp-port=5672"
 #   - "--management-port=15672"
 #   - "--admin-user=admin"
+#   - "--admin-password=<your-password>"    # otherwise generated and stored
+#   - "--admin-password-file=/srv/secrets/rmq.admin"
 #   - "--tls"
+#   - "--tls-port=5671"
+#   - "--tls-cert=/etc/ssl/rmq.crt"         # BYO certificate (implies --tls), pairs with --tls-key
+#   - "--tls-key=/etc/ssl/rmq.key"
+#   - "--config-option=heartbeat=60"        # extra rabbitmq.conf setting (repeatable)
+#   # Cluster member (every member shares --cluster):
+#   # - "--cluster=pgcli-lab"
+#   # - "--node-name=rabbit@192.0.2.11"     # unique Erlang node name per member
+#   # - "--etcd=etcd1"                      # local etcd addon member name(s) for discovery
+#   # - "--etcd-endpoints=192.0.2.10:2379"  # external etcd endpoints (wins over --etcd)
+#   # - "--secrets-from-etcd"               # shared secrets from etcd (recommended)
+#   # - "--erlang-cookie-file=/srv/secrets/rmq.cookie"  # manual alternative, with --admin-password-file
+#   - "--force"                             # re-render and recreate, keeping data and password
 
 pgcli_addons:
   - type: rabbitmq

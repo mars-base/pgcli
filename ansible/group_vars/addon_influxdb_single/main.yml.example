@@ -5,14 +5,15 @@
 
 # Single-node test group for the influxdb add-on.
 
-# Default flags for influxdb entries that do not set their own params.
-addon_influxdb_single_params: []
 # Example:
 #   - "--data-dir=/data/pg/addon/influxdb/influx1"
 #   - "--http-port=8086"
 #   - "--rpc-port=8088"
 #   - "--admin-user=admin"
+#   - "--admin-password=<secret>"
 #   - "--config-option=reporting-disabled=true"
+#   - "--version=1.13.1"
+#   - "--listen=0.0.0.0"
 
 pgcli_addons:
   - type: influxdb

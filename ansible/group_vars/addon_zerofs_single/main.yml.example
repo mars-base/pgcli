@@ -4,24 +4,30 @@
 #   uv run ansible-playbook playbooks/apply.yaml --limit addon_zerofs_single --tags addon
 
 # Single-node test group for the zerofs add-on.
-addon_zerofs_single_params:
-  - "--s3-endpoint"
-  - "http://127.0.0.1:9000"
-  - "--access-key"
-  - "<secret>"
-  - "--secret-key"
-  - "<secret>"
-  - "--bucket"
-  - "zerofs-data"
-
 # Additional flags, for example:
-#   - "--mount-point=/mnt/zerofs"
+#   - "--mount-point=/mnt/zerofs"          # pgcli never creates it: mkdir -p first
 #   - "--cache-dir=/data/pg/addon/zerofs/cache"
 #   - "--server-cache-gb=50"
-#   - "--redis-dsn=redis://:change-me@10.0.0.5:6379/0"
-#   - "--no-mount"
+#   - "--s3-region=us-east-1"              # SigV4 region for the endpoint
+#   - "--encryption-password=<secret>"     # pass the stored one to re-attach a kept bucket
+#   - "--listen=127.0.0.1"                 # 9P bind address; must stay loopback
+#   - "--port=5564"                        # 9P port, one per zerofs instance
+#   - "--conditional-put=redis"            # auto / redis / none (write fencing)
+#   - "--redis-dsn=redis://:change-me@10.0.0.5:6379/0"   # required with --conditional-put=redis
+#   - "--install-dir=/usr/local/bin"       # where the host binary goes
+#   - "--version=2.3.5"                    # release to download
+#   - "--no-mount"                         # write config + start server, skip the FUSE mount
 
 pgcli_addons:
   - type: zerofs
     state: present
     name: zerofs1
+    params:
+      - "--s3-endpoint"
+      - "http://127.0.0.1:9000"
+      - "--access-key"
+      - "<secret>"
+      - "--secret-key"
+      - "<secret>"
+      - "--bucket"
+      - "zerofs-data"
