@@ -193,8 +193,9 @@ func hostSANsMissing(cert *x509.Certificate, hosts []string) bool {
 
 // loadOrCreateCA reads the CA material from disk, generating and persisting a
 // fresh 4096-bit RSA CA when either file is absent. An existing CA may use any
-// key type x509 supports (PKCS#1 RSA, PKCS#8 RSA/ECDSA, SEC 1 EC) — that is
-// what `pg cert --ca`, which defaults to ECDSA P-256, leaves behind.
+// key type x509 supports (PKCS#1 RSA, PKCS#8 RSA/ECDSA, SEC 1 EC) — older
+// `pg cert --ca` defaults minted ECDSA P-256, and those pairs must keep
+// working in place.
 func loadOrCreateCA(keyPath, certPath string) (crypto.Signer, *x509.Certificate, error) {
 	keyPEM, kerr := os.ReadFile(keyPath)
 	certPEM, cerr := os.ReadFile(certPath)

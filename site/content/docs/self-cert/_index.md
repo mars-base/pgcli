@@ -41,7 +41,7 @@ yourself.
 # data dir). pgcli's base dir already lives under ~/.pgcli:
 mkdir -p ~/.pgcli/certs
 
-# A leaf valid for one DNS name and two IPs, ECDSA P-256, 10 years (defaults):
+# A leaf valid for one DNS name and two IPs, ECDSA P-384, 10 years (defaults):
 pg cert --host "rustfs.test,127.0.0.1,10.0.0.9" \
   --cert-file ~/.pgcli/certs/rustfs.crt \
   --key-file  ~/.pgcli/certs/rustfs.key
@@ -52,8 +52,8 @@ pg addon install rustfs --name store \
   --tls-key  ~/.pgcli/certs/rustfs.key
 ```
 
-`pg cert` prints the SANs it wrote and nothing else — it is a pure file
-generator, not an addon command.
+`pg cert` prints the key type and the SANs it wrote and nothing else — it is a
+pure file generator, not an addon command.
 
 ## Flags
 
@@ -63,9 +63,17 @@ generator, not an addon command.
 | `--cert-file` | `cert.pem` | Path to write the PEM certificate. |
 | `--key-file` | `key.pem` | Path to write the PEM private key (PKCS8, mode `0600`). |
 | `--valid-duration` | `10` years (`87600h`) | How long the cert stays valid, e.g. `--valid-duration 8760h` for a year. |
-| `--ecdsa` | `P-256` | Curve: `P-224`/`P-256`/`P-384`/`P-521`. Set to `""` to disable ECDSA (and pair with `--rsa`). |
-| `--rsa` | *(off)* | RSA key size (e.g. `2048`, `4096`); set only when you specifically need RSA instead of the default ECDSA key. |
+| `--ecdsa` | `P-384` | Curve: `P-224`/`P-256`/`P-384`/`P-521`. P-384 is CNSA 1.0-compliant; P-256 is the curve Chrome stops trusting as a CA key on 2027-03-15. Set to `""` to disable ECDSA (and pair with `--rsa`). |
+| `--rsa` | *(off)* | RSA key size (e.g. `4096`; 3072+ for CNSA 1.0); set only when you specifically need RSA instead of the default ECDSA key. |
 | `--ca` | `false` | Make the cert its own CA (`CA:TRUE`, `keyCertSign`) — for when you want a private root to sign further certs with, **not** the usual case for `--tls-cert`. |
+
+Keys default to ECDSA P-384: CNSA 1.0-compliant, and — unlike ECDSA P-256 — still
+trusted as a CA key by Chrome after 2027-03-15. Use `--rsa 4096` when a client
+cannot do ECDSA (the widest-compatibility choice), or `--ecdsa P-256` to opt back
+in. These remain classical keys: Go's TLS stack already negotiates hybrid
+X25519MLKEM768 key exchange, but post-quantum certificate authentication
+(ML-DSA / Merkle Tree Certificates) is not yet consumable by these clients, so
+`pg cert` does not mint PQC certificates.
 
 The same generator is built as a standalone binary for use outside `pg` —
 `make gencert` → `bin/gencert`, with the identical flag set in single-dash form

@@ -254,7 +254,7 @@ You don't need a real CA to try BYO — `pg cert` mints a self-signed cert whose
 SANs cover any mix of DNS names and IPs you ask for:
 
 ```bash
-# A leaf cert valid for a hostname AND two IPs, ECDSA P-256 (the default),
+# A leaf cert valid for a hostname AND two IPs, ECDSA P-384 (the default),
 # 10 years (the default validity) — the shape most BYO installs want:
 pg cert --host "minio.test,127.0.0.1,10.0.0.9" \
   --cert-file minio.crt --key-file minio.key
@@ -272,8 +272,8 @@ files wherever you point it and prints the SANs. Flags:
 | `--cert-file` | `cert.pem` | Path to write the PEM certificate. |
 | `--key-file` | `key.pem` | Path to write the PEM private key (PKCS8). |
 | `--valid-duration` | `10` years (`87600h`) | How long the cert stays valid, e.g. `--valid-duration 8760h` for a year. |
-| `--ecdsa` | `P-256` | Curve: `P-224`/`P-256`/`P-384`/`P-521`. Set to `""` to disable ECDSA (and pair with `--rsa`). |
-| `--rsa` | *(off)* | RSA key size (e.g. `2048`, `4096`); set only when you specifically need RSA instead of the default ECDSA key. |
+| `--ecdsa` | `P-384` | Curve: `P-224`/`P-256`/`P-384`/`P-521`. P-384 is CNSA 1.0-compliant; P-256 is the curve Chrome stops trusting as a CA key on 2027-03-15. Set to `""` to disable ECDSA (and pair with `--rsa`). |
+| `--rsa` | *(off)* | RSA key size (e.g. `4096`; 3072+ for CNSA 1.0); set only when you specifically need RSA instead of the default ECDSA key. |
 | `--ca` | `false` | Make the cert its own CA (`CA:TRUE`, `keyCertSign`) — for when you want a private root to sign further certs with, not the usual case for `--tls-cert`. |
 
 The same generator is also built as a standalone binary for use outside `pg` —

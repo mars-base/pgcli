@@ -33,7 +33,7 @@ type Options struct {
 	Valid      time.Duration // validity window from now; defaults to 10 years
 	CA         bool          // issue a self-signed CA (CA:TRUE, keyCertSign) instead of a leaf
 	RSABits    int           // when > 0, generate an RSA key of this size instead of ECDSA
-	ECDSACurve string        // P-224|P-256|P-384|P-521; defaults to P-256 when RSABits == 0
+	ECDSACurve string        // P-224|P-256|P-384|P-521; defaults to P-384 when RSABits == 0
 }
 
 // Result is the freshly minted pair, plus the SAN split so callers can report
@@ -41,6 +41,7 @@ type Options struct {
 type Result struct {
 	CertPEM  []byte
 	KeyPEM   []byte
+	Key      string // key spec, e.g. "ECDSA P-384" or "RSA-4096"
 	DNSNames []string
 	IPs      []net.IP
 	NotAfter time.Time
@@ -102,6 +103,7 @@ func Generate(opts Options) (*Result, error) {
 	return &Result{
 		CertPEM:  pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: derBytes}),
 		KeyPEM:   pem.EncodeToMemory(&pem.Block{Type: "PRIVATE KEY", Bytes: keyDER}),
+		Key:      keyLabel(priv),
 		DNSNames: dns,
 		IPs:      ips,
 		NotAfter: template.NotAfter,
@@ -109,7 +111,7 @@ func Generate(opts Options) (*Result, error) {
 }
 
 // newKey builds the requested private key: RSA when RSABits > 0, otherwise the
-// named ECDSA curve (default P-256).
+// named ECDSA curve (default P-384).
 func newKey(opts Options) (any, error) {
 	if opts.RSABits > 0 {
 		return rsa.GenerateKey(rand.Reader, opts.RSABits)
@@ -118,9 +120,9 @@ func newKey(opts Options) (any, error) {
 	switch strings.ToUpper(opts.ECDSACurve) {
 	case "P-224":
 		curve = elliptic.P224()
-	case "P-256", "":
+	case "P-256":
 		curve = elliptic.P256()
-	case "P-384":
+	case "P-384", "":
 		curve = elliptic.P384()
 	case "P-521":
 		curve = elliptic.P521()
@@ -139,6 +141,21 @@ func publicKey(priv any) any {
 	default:
 		return nil
 	}
+}
+
+func keyLabel(priv any) string {
+	switch k := priv.(type) {
+	case *rsa.PrivateKey:
+		return fmt.Sprintf("RSA-%d", k.N.BitLen())
+	case *ecdsa.PrivateKey:
+		switch bits := k.Curve.Params().BitSize; bits {
+		case 224, 256, 384, 521:
+			return fmt.Sprintf("ECDSA P-%d", bits)
+		default:
+			return fmt.Sprintf("ECDSA %d-bit", bits)
+		}
+	}
+	return "unknown"
 }
 
 func keyUsage(isCA bool) x509.KeyUsage {

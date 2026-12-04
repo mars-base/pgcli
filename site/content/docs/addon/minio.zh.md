@@ -216,8 +216,8 @@ CA 证书则仍然用不上这条命令——没有需要去取回、且尚未�
 要求的任意域名 / IP 组合：
 
 ```bash
-# 一张同时对一个主机名和两个 IP 生效的叶证书，ECDSA P-256（默认），
-# 825 天有效期（默认）——这正是多数自带证书场景要的形态：
+# 一张同时对一个主机名和两个 IP 生效的叶证书，ECDSA P-384（默认），
+# 10 年有效期（默认）——这正是多数自带证书场景要的形态：
 pg cert --host "minio.test,127.0.0.1,10.0.0.9" \
   --cert-file minio.crt --key-file minio.key
 
@@ -233,9 +233,9 @@ pg addon install minio --name store --tls-cert minio.crt --tls-key minio.key
 | `--host` | `127.0.0.1` | 逗号分隔的域名和/或 IP，编码进 SAN（可重复传）。条目会自动识别是域名还是 IP，`"minio.test,10.0.0.9"` 不需要特殊语法；`*.wild.test` 会作为通配符域名条目。 |
 | `--cert-file` | `cert.pem` | 写出证书 PEM 的路径。 |
 | `--key-file` | `key.pem` | 写出私钥 PEM（PKCS8）的路径。 |
-| `--valid-duration` | 825 天（`19800h`） | 证书有效期，例如 `--valid-duration 8760h` 是一年。 |
-| `--ecdsa` | `P-256` | 曲线：`P-224`/`P-256`/`P-384`/`P-521`。置为空字符串则不生成 ECDSA 密钥（配合 `--rsa` 用）。 |
-| `--rsa` | *（关）* | RSA 密钥位数（如 `2048`、`4096`）；只在明确需要 RSA 而非默认 ECDSA 密钥时才设。 |
+| `--valid-duration` | 10 年（`87600h`） | 证书有效期，例如 `--valid-duration 8760h` 是一年。 |
+| `--ecdsa` | `P-384` | 曲线：`P-224`/`P-256`/`P-384`/`P-521`。P-384 符合 CNSA 1.0；P-256 是 Chrome 自 2027-03-15 起不再信任为 CA 密钥的曲线。置为空字符串则不生成 ECDSA 密钥（配合 `--rsa` 用）。 |
+| `--rsa` | *（关）* | RSA 密钥位数（如 `4096`；CNSA 1.0 要求 3072+）；只在明确需要 RSA 而非默认 ECDSA 密钥时才设。 |
 | `--ca` | `false` | 让这张证书自成一个 CA（`CA:TRUE`、`keyCertSign`）——用于你想拿它当私有根再去签别的证书，而非常规的 `--tls-cert` 用法。 |
 
 同一套签发逻辑也编成了一个可脱离 `pg` 使用的独立二进制：`make gencert` →

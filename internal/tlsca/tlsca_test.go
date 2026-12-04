@@ -254,7 +254,8 @@ func TestGenerateMutualLeafHasClientAuth(t *testing.T) {
 }
 
 // writeECDSAKeyCA plants a `pg cert --ca`-style CA pair (ECDSA P-256, PKCS#8
-// key) in dir, restricted to ekus when non-nil.
+// key — the curve older defaults minted) in dir, restricted to ekus when
+// non-nil.
 func writeECDSAKeyCA(t *testing.T, dir string, ekus []x509.ExtKeyUsage) []byte {
 	t.Helper()
 	key, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
@@ -289,8 +290,9 @@ func writeECDSAKeyCA(t *testing.T, dir string, ekus []x509.ExtKeyUsage) []byte {
 	return caCertPEM
 }
 
-// `pg cert --ca` writes an ECDSA P-256 key in PKCS#8; GenerateMutual must
-// adopt such a CA pair in place instead of erroring or minting a new one.
+// Older `pg cert --ca` pairs used an ECDSA P-256 key in PKCS#8;
+// GenerateMutual must adopt such an existing CA in place instead of erroring
+// or minting a new one.
 func TestGenerateMutualAdoptsECDSAKeyCA(t *testing.T) {
 	dir := t.TempDir()
 	caCertPEM := writeECDSAKeyCA(t, dir, nil)

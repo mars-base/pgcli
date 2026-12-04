@@ -18,8 +18,8 @@ func init() {
 	certCmd.Flags().StringVar(&certKeyFile, "key-file", "key.pem", "path to write the PEM private key (PKCS8, mode 0600)")
 	certCmd.Flags().DurationVar(&certValid, "valid-duration", 10*365*24*time.Hour, "how long the certificate stays valid (default: 10 years; e.g. 720h)")
 	certCmd.Flags().BoolVar(&certCA, "ca", false, "issue a self-signed CA (CA:TRUE, keyCertSign) instead of a server leaf — do not feed this to a MinIO/silo/rustfs --tls-cert")
-	certCmd.Flags().IntVar(&certRSA, "rsa", 0, "RSA key size in bits (0 = use ECDSA)")
-	certCmd.Flags().StringVar(&certECDSA, "ecdsa", "P-256", "ECDSA curve (P-224, P-256, P-384, P-521)")
+	certCmd.Flags().IntVar(&certRSA, "rsa", 0, "RSA key size in bits, e.g. 4096 (0 = use ECDSA)")
+	certCmd.Flags().StringVar(&certECDSA, "ecdsa", "P-384", "ECDSA curve (P-224, P-256, P-384, P-521; default P-384)")
 	rootCmd.AddCommand(certCmd)
 }
 
@@ -55,8 +55,14 @@ own trust anchor: hand the same .crt to any TLS client that can point at a CA
 file. For pgBackRest's S3 path that means
 backup.repo.s3.ca_file / pg backup setup --s3-ca-file minio.crt.
 
+Keys default to ECDSA P-384 — CNSA 1.0-compliant, and unlike ECDSA P-256 it
+stays trusted as a CA key by Chrome after 2027-03-15. Pass --rsa 4096 when a
+client cannot do ECDSA, or --ecdsa P-256 to opt back in. Post-quantum
+certificate authentication (ML-DSA/MTC) is not yet consumable by these
+clients, so keys stay classical.
+
 Nothing is registered with pgcli: this just writes the two files you name and
-prints the SANs. It does not touch pg.yaml or start a container.`,
+prints the key type and SANs. It does not touch pg.yaml or start a container.`,
 	RunE: func(cmd *cobra.Command, args []string) error {
 		if certRSA <= 0 && certECDSA == "" {
 			return fmt.Errorf("no key requested: pass --rsa <bits> or --ecdsa <curve>")
@@ -81,6 +87,7 @@ prints the SANs. It does not touch pg.yaml or start a container.`,
 		}
 
 		fmt.Printf("[OK] Wrote %s and %s\n", certCertFile, certKeyFile)
+		fmt.Printf("  Key:      %s\n", res.Key)
 		fmt.Printf("  Valid until: %s\n", res.NotAfter.Format(time.RFC3339))
 		if certCA {
 			fmt.Println("  Type: self-signed CA (not for --tls-cert)")

@@ -37,7 +37,7 @@ cascade:
 # ~/.pgcli 下：
 mkdir -p ~/.pgcli/certs
 
-# 一张对「一个域名 + 两个 IP」有效的 leaf，ECDSA P-256、825 天（均默认）：
+# 一张对「一个域名 + 两个 IP」有效的 leaf，ECDSA P-384、10 年（均默认）：
 pg cert --host "rustfs.test,127.0.0.1,10.0.0.9" \
   --cert-file ~/.pgcli/certs/rustfs.crt \
   --key-file  ~/.pgcli/certs/rustfs.key
@@ -48,7 +48,7 @@ pg addon install rustfs --name store \
   --tls-key  ~/.pgcli/certs/rustfs.key
 ```
 
-`pg cert` 只打印它写入的 SAN，别的什么都不做——它是一个纯粹的文件生成器，不是
+`pg cert` 只打印密钥类型和它写入的 SAN，别的什么都不做——它是一个纯粹的文件生成器，不是
 插件命令。
 
 ## 参数
@@ -58,10 +58,16 @@ pg addon install rustfs --name store \
 | `--host` | `127.0.0.1` | 逗号分隔的 DNS 名和/或 IP，编进 SAN（可重复）。每项自动判定是 IP 还是域名，所以 `"rustfs.test,10.0.0.9"` 无需特殊写法；`*.wild.test` 作为通配符 DNS 项有效。 |
 | `--cert-file` | `cert.pem` | 写证书 PEM 的路径。 |
 | `--key-file` | `key.pem` | 写私钥 PEM（PKCS8，权限 `0600`）的路径。 |
-| `--valid-duration` | `825` 天 | 证书有效期，例如 `--valid-duration 8760h` 是一年。 |
-| `--ecdsa` | `P-256` | 曲线：`P-224`/`P-256`/`P-384`/`P-521`。置为 `""` 关闭 ECDSA（配 `--rsa` 用）。 |
-| `--rsa` | *（关）* | RSA 位数（如 `2048`、`4096`）；仅在你确实需要 RSA 而非默认 ECDSA 时设。 |
+| `--valid-duration` | `10` 年（`87600h`） | 证书有效期，例如 `--valid-duration 8760h` 是一年。 |
+| `--ecdsa` | `P-384` | 曲线：`P-224`/`P-256`/`P-384`/`P-521`。P-384 符合 CNSA 1.0；P-256 是 Chrome 自 2027-03-15 起不再信任为 CA 密钥的曲线。置为 `""` 关闭 ECDSA（配 `--rsa` 用）。 |
+| `--rsa` | *（关）* | RSA 位数（如 `4096`；CNSA 1.0 要求 3072+）；仅在你确实需要 RSA 而非默认 ECDSA 时设。 |
 | `--ca` | `false` | 让证书成为自己的 CA（`CA:TRUE`、`keyCertSign`）——用于你想要一个私有根去签更多证书，**不是** `--tls-cert` 的常见用法。 |
+
+密钥默认 ECDSA P-384：符合 CNSA 1.0，且不像 ECDSA P-256 那样在 2027-03-15 之后被
+Chrome 拒绝作为 CA 密钥。客户端不支持 ECDSA 时用 `--rsa 4096`（兼容性最广），或
+`--ecdsa P-256` 退回旧默认。这些仍是传统密钥：Go 的 TLS 栈已默认协商 hybrid
+X25519MLKEM768 密钥交换，但后量子证书认证（ML-DSA / Merkle Tree Certificates）尚不能
+被这些客户端消费，因此 `pg cert` 暂不签发 PQC 证书。
 
 同一个生成器也编译成独立二进制供 `pg` 之外使用——`make gencert` → `bin/gencert`，
 参数完全一致、只是单横线形式（`-host`、`-cert-file` …）。两者背后是同一个包，产出

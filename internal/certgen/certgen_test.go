@@ -1,6 +1,8 @@
 package certgen
 
 import (
+	"crypto/ecdsa"
+	"crypto/elliptic"
 	"crypto/tls"
 	"crypto/x509"
 	"encoding/pem"
@@ -83,6 +85,17 @@ func TestGenerateLeaf(t *testing.T) {
 	if res.NotAfter.Before(time.Now().Add(10*365*24*time.Hour - time.Minute)) {
 		t.Errorf("NotAfter %v is short of the 10-year default", res.NotAfter)
 	}
+	// The default must stay off ECDSA P-256: Chrome stops trusting P-256 CA
+	// keys on 2027-03-15.
+	if leaf.PublicKeyAlgorithm != x509.ECDSA {
+		t.Errorf("default key algorithm = %v, want ECDSA", leaf.PublicKeyAlgorithm)
+	}
+	if ec, ok := leaf.PublicKey.(*ecdsa.PublicKey); !ok || ec.Curve != elliptic.P384() {
+		t.Errorf("default ECDSA key is not P-384: %v", leaf.PublicKey)
+	}
+	if res.Key != "ECDSA P-384" {
+		t.Errorf("Result.Key = %q, want ECDSA P-384", res.Key)
+	}
 }
 
 func TestGenerateCA(t *testing.T) {
@@ -120,6 +133,9 @@ func TestGenerateRSA(t *testing.T) {
 	crt, _ := x509.ParseCertificate(der.Bytes)
 	if crt.PublicKeyAlgorithm != x509.RSA {
 		t.Errorf("--rsa must yield an RSA public key, got %v", crt.PublicKeyAlgorithm)
+	}
+	if res.Key != "RSA-2048" {
+		t.Errorf("Result.Key = %q, want RSA-2048", res.Key)
 	}
 }
 

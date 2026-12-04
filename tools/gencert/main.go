@@ -22,10 +22,10 @@ func main() {
 		host          = flag.String("host", "127.0.0.1", "comma-separated hostnames and IPs to encode in the certificate (SAN); IPs are detected automatically")
 		certFile      = flag.String("cert-file", "cert.pem", "filename of the PEM certificate to write")
 		keyFile       = flag.String("key-file", "key.pem", "filename of the PEM private key to write")
-		validDuration = flag.Duration("valid-duration", 825*24*time.Hour, "duration for which the certificate is valid (e.g. 720h, 87600h)")
+		validDuration = flag.Duration("valid-duration", 10*365*24*time.Hour, "duration for which the certificate is valid (e.g. 720h, 87600h)")
 		isCA          = flag.Bool("ca", false, "whether this cert should be its own Certificate Authority")
-		rsaBits       = flag.Int("rsa", 0, "size in bits of RSA key to generate (e.g. 2048, 4096); 0 disables RSA")
-		ecdsaCurve    = flag.String("ecdsa", "P-256", "ECDSA curve to use (P-224, P-256, P-384, P-521); empty disables ECDSA")
+		rsaBits       = flag.Int("rsa", 0, "size in bits of RSA key to generate (e.g. 4096); 0 disables RSA")
+		ecdsaCurve    = flag.String("ecdsa", "P-384", "ECDSA curve to use (P-224, P-256, P-384, P-521); empty disables ECDSA")
 	)
 	flag.Parse()
 
@@ -52,6 +52,7 @@ func main() {
 	}
 
 	log.Printf("wrote %s and %s (valid until %s)", *certFile, *keyFile, res.NotAfter.UTC().Format(time.RFC3339))
+	log.Printf("  key:     %s", res.Key)
 	if len(res.DNSNames) > 0 {
 		log.Printf("  DNS SAN: %s", strings.Join(res.DNSNames, ", "))
 	}

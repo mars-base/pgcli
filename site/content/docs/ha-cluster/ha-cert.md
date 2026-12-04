@@ -60,13 +60,15 @@ and you already hold the issuing CA for a private one.
 | `--host` | `127.0.0.1` | Comma-separated DNS names and/or IPs for the SAN (repeatable). IPs are auto-detected; `*.wild.test` works as a wildcard. |
 | `--cert-file` | `cert.pem` | Path to write the PEM certificate. |
 | `--key-file` | `key.pem` | Path to write the PEM private key (PKCS8, mode `0600`). |
-| `--valid-duration` | `825` days (`19800h`) | How long the cert stays valid, e.g. `--valid-duration 8760h` for a year. |
-| `--ecdsa` | `P-256` | Curve: `P-224`/`P-256`/`P-384`/`P-521`. Set to `""` to disable ECDSA (then pass `--rsa`). |
-| `--rsa` | *(off)* | RSA key size (e.g. `2048`, `4096`); set only when you specifically need RSA instead of the default ECDSA key. |
+| `--valid-duration` | `10` years (`87600h`) | How long the cert stays valid, e.g. `--valid-duration 8760h` for a year. |
+| `--ecdsa` | `P-384` | Curve: `P-224`/`P-256`/`P-384`/`P-521`. P-384 is CNSA 1.0-compliant; P-256 is the curve Chrome stops trusting as a CA key on 2027-03-15. Set to `""` to disable ECDSA (then pass `--rsa`). |
+| `--rsa` | *(off)* | RSA key size (e.g. `4096`; 3072+ for CNSA 1.0); set only when you specifically need RSA instead of the default ECDSA key. |
 | `--ca` | `false` | Issue a self-signed CA (`CA:TRUE`, `keyCertSign`) instead of a server leaf — see below. |
 
 Selecting no key type at all (`--rsa 0 --ecdsa ""`) is an error: exactly one
-of them must produce the key.
+of them must produce the key. Keys default to ECDSA P-384 — CNSA 1.0-compliant
+and still trusted as a CA key by Chrome after 2027-03-15; pass `--rsa 4096` for
+clients that cannot do ECDSA.
 
 ## The `--ca` mode is not for `--tls-cert`
 
