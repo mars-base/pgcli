@@ -211,14 +211,14 @@
         <td class="name"><a class="{{if .IsDir}}dir{{else}}file{{end}}" href="{{.Href}}">{{.Name}}{{if .IsDir}}/{{end}}</a></td>
         <td class="size">{{.Size}}</td>
         <td class="mtime">{{.ModTime}}</td>
-        <td class="actions">{{if not .IsDir}}<button class="copy" type="button" data-url="{{.Href}}" title="Copy link">copy</button>{{if $.AllowDelete}}<button class="delete" type="button" data-url="{{.Href}}" data-name="{{.Name}}" title="Delete file">delete</button>{{end}}{{end}}</td>
+        <td class="actions"><button class="copy" type="button" data-url="{{.Href}}" title="Copy link">copy</button>{{if $.AllowDelete}}<button class="delete" type="button" data-url="{{.Href}}" data-name="{{.Name}}"{{if .IsDir}} data-dir="1"{{end}} title="{{if .IsDir}}Delete directory and everything in it{{else}}Delete file{{end}}">delete</button>{{end}}</td>
       </tr>
       {{- else}}
       <tr><td colspan="4" class="empty">This directory is empty.</td></tr>
       {{- end}}
     </tbody>
   </table>
-  <footer>pg http{{if .AllowDelete}} · delete enabled{{end}}{{if .AllowUpload}} · upload enabled{{end}}{{if .AllowDir}} · mkdir enabled{{end}}</footer>
+  <footer>pgcli http server</footer>
 </div>
 <script>
 (function () {
@@ -383,10 +383,13 @@
   function disarmDelete(btn) {
     btn.classList.remove('confirming');
     btn.textContent = 'delete';
-    btn.title = 'Delete file';
+    btn.title = btn.idleTitle;
   }
 
   document.querySelectorAll('button.delete').forEach(function (btn) {
+    var isDir = btn.getAttribute('data-dir') === '1';
+    btn.idleTitle = btn.title;
+
     btn.addEventListener('click', async function (e) {
       e.preventDefault();
       e.stopPropagation();
@@ -394,8 +397,9 @@
         document.querySelectorAll('button.delete.confirming').forEach(disarmDelete);
         if (confirmTimer) clearTimeout(confirmTimer);
         btn.classList.add('confirming');
-        btn.textContent = 'confirm?';
-        btn.title = 'Click again to delete ' + (btn.getAttribute('data-name') || 'this file');
+        btn.textContent = isDir ? 'confirm all?' : 'confirm?';
+        btn.title = 'Click again to delete ' + (btn.getAttribute('data-name') || 'this entry') +
+          (isDir ? ' and everything in it' : '');
         confirmTimer = setTimeout(function () { disarmDelete(btn); }, 3000);
         return;
       }

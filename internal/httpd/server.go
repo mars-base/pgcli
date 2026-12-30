@@ -81,8 +81,9 @@ type pageData struct {
 // Options configures optional write features of the file server. Everything is
 // off by default: the server stays read-only unless a feature is requested.
 type Options struct {
-	// AllowDelete enables HTTP DELETE for individual files (never
-	// directories) and renders a delete button after copy on each file row.
+	// AllowDelete enables HTTP DELETE for files and directories (a directory
+	// is removed with everything in it) and renders a delete button after
+	// copy on each row.
 	AllowDelete bool
 	// AllowUpload enables multipart POST uploads into the directory being
 	// listed and renders an upload form on each listing.
@@ -146,7 +147,7 @@ func HandlerWithOptions(root string, opts Options) http.Handler {
 				http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
 				return
 			}
-			handleDelete(w, root, fsys, clean, r, opts)
+			handleDelete(w, root, clean, r, opts)
 			return
 		case http.MethodPost:
 			if !opts.AllowUpload && !opts.AllowDir {
@@ -272,10 +273,12 @@ func adminAllowed(r *http.Request, opts Options) bool {
 	return false
 }
 
-// handleDelete unlinks one file beneath root. Directories are refused so an
-// empty directory is never removed, and a symlink to a directory is refused
-// too, matching the listing (which offers delete only on files).
-func handleDelete(w http.ResponseWriter, root string, fsys fs.FS, clean string, r *http.Request, opts Options) {
+// handleDelete removes one entry beneath root, recursing into a directory so
+// its whole subtree goes with it. A symlink is unlinked itself, never its
+// target: os.Root resolves symlinks in the leading components only, so a link
+// to a directory leaves the directory it points at untouched. Only the root
+// itself is refused.
+func handleDelete(w http.ResponseWriter, root, clean string, r *http.Request, opts Options) {
 	if !sameOrigin(r) {
 		http.Error(w, "cross-origin request refused", http.StatusForbidden)
 		return
@@ -287,7 +290,7 @@ func handleDelete(w http.ResponseWriter, root string, fsys fs.FS, clean string, 
 	name := strings.TrimPrefix(clean, "/")
 	if name == "" {
 		w.Header().Set("Allow", allowHeader(opts))
-		http.Error(w, "cannot delete a directory", http.StatusMethodNotAllowed)
+		http.Error(w, "cannot delete the root directory", http.StatusMethodNotAllowed)
 		return
 	}
 	rfs, err := os.OpenRoot(root)
@@ -297,32 +300,20 @@ func handleDelete(w http.ResponseWriter, root string, fsys fs.FS, clean string, 
 	}
 	defer rfs.Close()
 
+	// RemoveAll reports a missing path as success, so the entry is resolved
+	// up front to keep a missing path a 404.
 	info, err := rfs.Lstat(name)
 	if err != nil {
 		status := deleteErrorStatus(err)
 		http.Error(w, http.StatusText(status), status)
 		return
 	}
-	// A symlink is unlinked itself, never its target, so the type check below
-	// uses Lstat — except that a symlink to a directory is served (and listed)
-	// as a directory, so DELETE must refuse it the same way.
-	isDir := info.IsDir()
-	if !isDir && info.Mode()&fs.ModeSymlink != 0 {
-		if target, err := fs.Stat(fsys, name); err == nil && target.IsDir() {
-			isDir = true
-		}
-	}
-	if isDir {
-		w.Header().Set("Allow", allowHeader(opts))
-		http.Error(w, "cannot delete a directory", http.StatusMethodNotAllowed)
-		return
-	}
-	if strings.HasSuffix(r.URL.Path, "/") {
+	if !info.IsDir() && info.Mode()&fs.ModeSymlink == 0 && strings.HasSuffix(r.URL.Path, "/") {
 		// "/file/" addresses a directory entry that does not exist.
 		http.Error(w, http.StatusText(http.StatusNotFound), http.StatusNotFound)
 		return
 	}
-	if err := rfs.Remove(name); err != nil {
+	if err := rfs.RemoveAll(name); err != nil {
 		status := deleteErrorStatus(err)
 		http.Error(w, http.StatusText(status), status)
 		return

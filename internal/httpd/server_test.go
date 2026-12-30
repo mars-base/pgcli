@@ -204,14 +204,17 @@ func TestDeleteEnabledListingAndRemoval(t *testing.T) {
 	if copyIdx < 0 || delIdx < 0 || delIdx < copyIdx {
 		t.Fatalf("delete button missing or not after copy (copy=%d delete=%d)", copyIdx, delIdx)
 	}
-	if got, want := strings.Count(body, `class="delete"`), 4; got != want {
-		t.Errorf("delete buttons = %d, want %d (file rows only)", got, want)
+	if got, want := strings.Count(body, `class="delete"`), 5; got != want {
+		t.Errorf("delete buttons = %d, want %d (every row, including the sub directory)", got, want)
 	}
 	if !strings.Contains(body, `data-name="&lt;img&gt;.txt"`) {
 		t.Errorf("delete button name is not HTML-escaped:\n%s", body)
 	}
-	if !strings.Contains(body, "delete enabled") {
-		t.Error("footer does not mention delete enabled")
+	if !strings.Contains(body, `data-url="/sub/" data-name="sub" data-dir="1"`) {
+		t.Errorf("directory row is missing its delete button:\n%s", body)
+	}
+	if !strings.Contains(body, "pgcli http server") || strings.Contains(body, "enabled") {
+		t.Errorf("footer should be the plain server name:\n%s", body)
 	}
 
 	for _, p := range []string{"/a.txt", "/sub/b.txt", "/my%20file.txt"} {
@@ -240,8 +243,12 @@ func TestDeleteEnabledListingAndRemoval(t *testing.T) {
 	}
 }
 
-func TestDeleteRefusesDirectoriesAndReservedPaths(t *testing.T) {
+func TestDeleteRemovesDirectoriesRecursivelyAndRefusesReservedPaths(t *testing.T) {
 	root := testTree(t)
+	if err := os.MkdirAll(filepath.Join(root, "deep", "nested"), 0755); err != nil {
+		t.Fatal(err)
+	}
+	mustWrite(t, filepath.Join(root, "deep", "nested", "c.txt"), "charlie")
 	if err := os.Mkdir(filepath.Join(root, "emptydir"), 0755); err != nil {
 		t.Fatal(err)
 	}
@@ -251,18 +258,30 @@ func TestDeleteRefusesDirectoriesAndReservedPaths(t *testing.T) {
 	mustWrite(t, outsideFile, "outside")
 	h := HandlerWithOptions(root, Options{AllowDelete: true})
 
+	for _, p := range []string{"/sub", "/deep/", "/emptydir"} {
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, httptest.NewRequest(http.MethodDelete, p, nil))
+		if rec.Code != http.StatusNoContent {
+			t.Fatalf("DELETE %s = %d, want 204", p, rec.Code)
+		}
+	}
+	for _, rel := range []string{"sub", "sub/b.txt", "deep", "deep/nested", "deep/nested/c.txt", "emptydir"} {
+		if _, err := os.Stat(filepath.Join(root, filepath.FromSlash(rel))); !os.IsNotExist(err) {
+			t.Errorf("%s still exists after the directory was deleted", rel)
+		}
+	}
+
+	// A missing path stays a 404 even though RemoveAll treats it as success.
 	cases := []struct {
 		path string
 		want int
 	}{
 		{"/", http.StatusMethodNotAllowed},
-		{"/sub", http.StatusMethodNotAllowed},
-		{"/sub/", http.StatusMethodNotAllowed},
-		{"/emptydir", http.StatusMethodNotAllowed},
 		{"/a.txt/", http.StatusNotFound},
+		{"/nope.txt", http.StatusNotFound},
+		{"/nope/", http.StatusNotFound},
 		{"/__pgcli_health", http.StatusMethodNotAllowed},
 		{"/./__pgcli_health", http.StatusMethodNotAllowed},
-		{"/nope.txt", http.StatusNotFound},
 	}
 	for _, tc := range cases {
 		rec := httptest.NewRecorder()
@@ -271,7 +290,7 @@ func TestDeleteRefusesDirectoriesAndReservedPaths(t *testing.T) {
 			t.Errorf("DELETE %s = %d, want %d", tc.path, rec.Code, tc.want)
 		}
 	}
-	for _, rel := range []string{"a.txt", "sub/b.txt", "__pgcli_health", "emptydir"} {
+	for _, rel := range []string{"a.txt", "__pgcli_health"} {
 		if _, err := os.Stat(filepath.Join(root, filepath.FromSlash(rel))); err != nil {
 			t.Errorf("%s removed by a refused DELETE: %v", rel, err)
 		}
@@ -297,10 +316,11 @@ func TestDeleteSymlinkSafety(t *testing.T) {
 	}
 	mustWrite(t, filepath.Join(outsideDir, "secret.txt"), "secret")
 	links := map[string]string{
-		"outlink":     outsideDir,
-		"relescape":   filepath.Join("..", filepath.Base(outside)),
-		"link.txt":    filepath.Join(outsideDir, "secret.txt"),
-		"subdir-link": "sub",
+		"outlink":       outsideDir,
+		"outlink-slash": outsideDir,
+		"relescape":     filepath.Join("..", filepath.Base(outside)),
+		"link.txt":      filepath.Join(outsideDir, "secret.txt"),
+		"subdir-link":   "sub",
 	}
 	for name, target := range links {
 		if err := os.Symlink(target, filepath.Join(root, name)); err != nil {
@@ -328,15 +348,25 @@ func TestDeleteSymlinkSafety(t *testing.T) {
 			t.Errorf("symlink to a directory not listed as a directory (%s):\n%s", href, body)
 		}
 	}
-	for _, p := range []string{"/outlink", "/outlink/", "/subdir-link"} {
+	// A symlink to a directory is unlinked itself; the directory it points at
+	// is not walked into.
+	for _, p := range []string{"/outlink", "/outlink-slash/", "/subdir-link"} {
 		rec = httptest.NewRecorder()
 		h.ServeHTTP(rec, httptest.NewRequest(http.MethodDelete, p, nil))
-		if rec.Code != http.StatusMethodNotAllowed {
-			t.Errorf("DELETE %s = %d, want 405", p, rec.Code)
+		if rec.Code != http.StatusNoContent {
+			t.Errorf("DELETE %s = %d, want 204", p, rec.Code)
 		}
 	}
-	if _, err := os.Lstat(filepath.Join(root, "outlink")); err != nil {
-		t.Errorf("directory symlink was removed: %v", err)
+	for _, name := range []string{"outlink", "outlink-slash", "subdir-link"} {
+		if _, err := os.Lstat(filepath.Join(root, name)); !os.IsNotExist(err) {
+			t.Errorf("%s still exists after DELETE", name)
+		}
+	}
+	if _, err := os.Stat(filepath.Join(outsideDir, "secret.txt")); err != nil {
+		t.Errorf("outside file removed through a directory symlink: %v", err)
+	}
+	if _, err := os.Stat(filepath.Join(root, "sub", "b.txt")); err != nil {
+		t.Errorf("symlink target directory was removed: %v", err)
 	}
 
 	// A symlink to a file is unlinked itself; its target survives.
@@ -779,14 +809,14 @@ func TestListingForms(t *testing.T) {
 		`class="tool upload"`, `enctype="multipart/form-data"`, `name="files"`,
 		`data-max-upload="1073741824"`,
 		`class="tool mkdir"`, `name="dir"`, `action="/sub/"`,
-		"upload enabled", "mkdir enabled",
+		"pgcli http server",
 	} {
 		if !strings.Contains(body, want) {
 			t.Errorf("listing missing %q", want)
 		}
 	}
-	if strings.Contains(body, "delete enabled") {
-		t.Error("footer mentions delete although it is off")
+	if strings.Contains(body, "enabled") {
+		t.Error("footer mentions a write mode although the footer is plain")
 	}
 
 	if err := os.MkdirAll(filepath.Join(root, "a b"), 0755); err != nil {
@@ -838,7 +868,7 @@ func TestAdminIPRestrictsWrites(t *testing.T) {
 		t.Fatalf("outsider listing = %d", rec.Code)
 	}
 	body := rec.Body.String()
-	for _, banned := range []string{`class="tool upload"`, `class="tool mkdir"`, `class="delete"`, "upload enabled", "mkdir enabled", "delete enabled"} {
+	for _, banned := range []string{`class="tool upload"`, `class="tool mkdir"`, `class="delete"`} {
 		if strings.Contains(body, banned) {
 			t.Errorf("outsider listing contains %q", banned)
 		}
@@ -884,7 +914,7 @@ func TestAdminIPRestrictsWrites(t *testing.T) {
 	rec = httptest.NewRecorder()
 	h.ServeHTTP(rec, req)
 	body = rec.Body.String()
-	for _, want := range []string{`class="tool upload"`, `class="tool mkdir"`, `class="delete"`, "delete enabled"} {
+	for _, want := range []string{`class="tool upload"`, `class="tool mkdir"`, `class="delete"`} {
 		if !strings.Contains(body, want) {
 			t.Errorf("admin listing missing %q", want)
 		}

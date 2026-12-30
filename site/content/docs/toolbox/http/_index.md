@@ -18,9 +18,10 @@ cascade:
 
 `pg http` starts a small static file server directly on the host — no container
 — for sharing files between machines. Directories render an nginx-style
-autoindex page with a copy button next to every file, and files are served with
+autoindex page with a copy button next to every entry, and files are served with
 `Range`/`HEAD` support. The server is read-only by default; `--allow-delete`
-adds a delete button per file, `--allow-upload` adds an upload form that writes
+adds a delete button per row that removes a directory with everything in it,
+`--allow-upload` adds an upload form that writes
 into the listing's directory, and `--allow-dir` adds a "new folder" form.
 `--admin-ip` optionally restricts all three write modes to a list of source IPs,
 and `--auth` / `--auth-env` / `--auth-file` put the whole site behind HTTP
@@ -57,7 +58,7 @@ pg http start [--name NAME] [--port 18080] [--listen 127.0.0.1] \
 | `--dir` | `.` | Directory to serve; resolved to an absolute path at start and must exist |
 | `--tls` | off | Serve HTTPS with a generated self-signed certificate |
 | `--tls-cert` / `--tls-key` | — | Use an existing certificate/key pair instead (implies `--tls`) |
-| `--allow-delete` | off | Add a delete button per file and accept HTTP `DELETE`. Combine with `--auth` — see Security |
+| `--allow-delete` | off | Add a delete button per row and accept HTTP `DELETE`; a directory is removed with everything in it. Combine with `--auth` — see Security |
 | `--allow-upload` | off | Add an upload form and accept multipart `POST` into the directory being listed. Combine with `--auth` — see Security |
 | `--allow-dir` | off | Add a "new folder" form that creates directories from a relative path. Combine with `--auth` — see Security |
 | `--max-upload` | `1G` | Maximum size of one upload request, all files combined (`512M`, `2G`, or a byte count) |
@@ -264,37 +265,40 @@ and `--all` flags.
 - An `index.html` is **not** served automatically — a directory always
   renders its listing.
 - Only `GET` and `HEAD` are allowed by default; other methods get `405`.
-  `--allow-delete` allows `DELETE` for files, and `--allow-upload` or
-  `--allow-dir` allows `POST` on directories. The `Allow` header on a `405`
-  lists the method combination actually enabled.
+  `--allow-delete` allows `DELETE` for files and directories, and
+  `--allow-upload` or `--allow-dir` allows `POST` on directories. The `Allow`
+  header on a `405` lists the method combination actually enabled.
 - `/__pgcli_health` returns `200 ok` for readiness probes and shadows a real
   file of that name. It never requires Basic Auth credentials. It is never
   deletable, cannot be overwritten by an upload, and its name cannot be used
   for a root-level directory.
 - Symlinks are followed, including ones pointing outside the served directory.
-  A symlink to a directory is listed as a directory, and `DELETE` refuses it
-  like any other directory.
+  A symlink to a directory is listed as a directory, and `DELETE` unlinks the
+  link itself without touching what it points at.
 
-Every file row has a **copy** button. Clicking it copies the file's absolute
-URL (`http(s)://host:port/path`) and shows `copyed` next to the button for
+Every row — files and directories alike — has a **copy** button. Clicking it
+copies the entry's absolute URL (`http(s)://host:port/path`, with a trailing
+slash for directories) and shows `copyed` next to the button for
 about 2 seconds. The Clipboard API is only available in secure contexts, so
 over plain HTTP the page falls back to a hidden textarea and
 `document.execCommand('copy')`; both paths work in browsers that still support
 execCommand.
 
-### Deleting files
+### Deleting files and directories
 
-With `--allow-delete`, every file row also has a **delete** button to the right
-of copy. The first click turns it into `confirm?` (red) for three seconds; a
-second click sends `DELETE /path`, removes the row from the page, and unlinks
-the file. The button reverts to `delete` if not confirmed in time.
+With `--allow-delete`, every row also has a **delete** button to the right
+of copy. The first click turns it into `confirm?` (red, `confirm all?` for a
+directory) for three seconds; a
+second click sends `DELETE /path`, removes the row from the page, and deletes
+the entry. The button reverts to `delete` if not confirmed in time.
 
-- Directories are never deleted, including empty ones; `DELETE` on a directory
-  returns `405`.
-- A symlink is unlinked itself — its target file is untouched. A path that
+- A directory is deleted **recursively** — everything under it goes with it,
+  and that is not undoable. The root directory itself is refused with `405`.
+- A symlink is unlinked itself — its target is untouched, even when the link
+  points at a directory. A path that
   resolves outside `--dir` through a symlinked directory is rejected with
   `403`.
-- A successful delete returns `204 No Content`; a missing file returns `404`.
+- A successful delete returns `204 No Content`; a missing path returns `404`.
 
 `pg http restart` preserves the delete/upload/mkdir modes recorded in the state
 file. To change them, stop the server and start it again with the flags you
@@ -358,9 +362,8 @@ pg http start --allow-upload --allow-dir --allow-delete \
 - With an empty value (the default) there is **no source restriction**: the
   write-mode flags alone decide, exactly as before.
 - Once set, every other source still gets the normal read-only listing — no
-  upload form, no "new folder" form, no delete buttons, and no `delete
-  enabled`/`upload enabled`/`mkdir enabled` footer — and receives `403` for
-  `POST` and `DELETE`. Reads are never restricted by this flag.
+  upload form, no "new folder" form, and no delete buttons — and receives `403`
+  for `POST` and `DELETE`. Reads are never restricted by this flag.
 - The check uses the source address of the direct TCP connection
   (`RemoteAddr`); `X-Forwarded-For` is not trusted. Behind a reverse proxy
   every request appears to come from the proxy's address, so the list must
@@ -443,7 +446,8 @@ servers survive the terminal but not a reboot.
   those files as sensitive.
 - **The write modes (`--allow-delete`, `--allow-upload`, `--allow-dir`) add no
   separate authentication** — anyone who can pass Basic Auth (or reach the
-  port when auth is off) can delete or upload files and create directories
+  port when auth is off) can delete whole directory trees, upload files and
+  create directories
   under `--dir`. Writes never escape the served tree, and `POST` additionally
   requires the browser `Origin` to match the request `Host` to block
   cross-site form submissions, but keep the loopback listener for the same

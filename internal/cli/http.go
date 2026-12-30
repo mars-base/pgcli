@@ -59,7 +59,7 @@ func init() {
 	httpStartCmd.Flags().Bool("tls", false, "serve HTTPS with a generated self-signed certificate under <base_dir>/http/tls/<name>/")
 	httpStartCmd.Flags().String("tls-cert", "", "use this certificate file instead of generating one (implies --tls)")
 	httpStartCmd.Flags().String("tls-key", "", "private key for --tls-cert")
-	httpStartCmd.Flags().Bool("allow-delete", false, "expose a delete button per file in the listing and accept HTTP DELETE (combine with --auth to require a login)")
+	httpStartCmd.Flags().Bool("allow-delete", false, "expose a delete button per row in the listing and accept HTTP DELETE, removing a directory with everything in it (combine with --auth to require a login)")
 	httpStartCmd.Flags().Bool("allow-upload", false, "expose an upload form in each listing and accept multipart POST into the listed directory (combine with --auth to require a login)")
 	httpStartCmd.Flags().Bool("allow-dir", false, "expose a \"new folder\" form in each listing and accept creating directories from a relative path (combine with --auth to require a login)")
 	httpStartCmd.Flags().String("max-upload", "1G", "maximum size of one upload request, all files combined (e.g. 512M, 2G, or a byte count)")
@@ -82,7 +82,7 @@ func init() {
 	httpServeCmd.Flags().String("dir", ".", "directory to serve")
 	httpServeCmd.Flags().String("tls-cert", "", "certificate file")
 	httpServeCmd.Flags().String("tls-key", "", "private key file")
-	httpServeCmd.Flags().Bool("allow-delete", false, "allow HTTP DELETE of files")
+	httpServeCmd.Flags().Bool("allow-delete", false, "allow HTTP DELETE of files and directories")
 	httpServeCmd.Flags().Bool("allow-upload", false, "allow multipart POST uploads")
 	httpServeCmd.Flags().Bool("allow-dir", false, "allow directory creation via POSTed relative path")
 	httpServeCmd.Flags().String("max-upload", "1G", "maximum size of one upload request, all files combined")
@@ -116,7 +116,8 @@ credentials are stored as bcrypt hashes, never in plain text. The
 the password in clear text, so combine it with --tls on untrusted networks.
 --tls alone encrypts traffic but does not authenticate clients. The server is
 read-only by default;
---allow-delete adds a delete button to every file row and accepts HTTP DELETE,
+--allow-delete adds a delete button to every row and accepts HTTP DELETE,
+removing a directory together with everything in it,
 --allow-upload adds an upload form and accepts multipart POST into the listed
 directory, and --allow-dir adds a "new folder" form. With any of them, anyone
 who can pass authentication can change files under --dir. Uploads are capped
